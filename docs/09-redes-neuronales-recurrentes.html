@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3&nbsp; Redes neuronales recurrentes – Manual de Aprendizaje Automático</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./references.html" rel="next">
+<link href="./08-redes-neuronales-feed-forward.html" rel="prev">
+<link href="./img/logos/favicon.ico" rel="icon">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-33269adcf1721b81efc5ea7fcfe7f0ee.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-5a2acb6f4ed5aeb23a104ba421924b87.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-b050db56f2b97c639b7ebc2cf71c06d7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-5e50218c20039713403b52e69b91eb5d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Sin resultados",
+    "search-matching-documents-text": "documentos encontrados",
+    "search-copy-link-title": "Copiar el enlace en la busqueda",
+    "search-hide-matches-text": "Esconder resultados adicionales",
+    "search-more-match-text": "hay más resultados en este documento",
+    "search-more-matches-text": "más resultados en este documento",
+    "search-clear-button-title": "Borrar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Buscar"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="3&nbsp; Redes neuronales recurrentes – Manual de Aprendizaje Automático">
+<meta property="og:description" content="">
+<meta property="og:image" content="img/09-redes-neuronales-recurrentes/ventana-deslizante.svg">
+<meta property="og:site_name" content="Manual de Aprendizaje Automático">
+</head>
+
+<body class="nav-sidebar floating quarto-dark"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./09-redes-neuronales-recurrentes.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Redes neuronales recurrentes</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Buscar" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
+      <a href="./index.html" class="sidebar-logo-link">
+      <img src="./img/logos/aprendeconalf.png" alt="" class="sidebar-logo light-content py-0 d-lg-inline d-none">
+      <img src="./img/logos/aprendeconalf.png" alt="" class="sidebar-logo dark-content py-0 d-lg-inline d-none">
+      </a>
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Manual de Aprendizaje Automático</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://aprendeconalf.es" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-house-fill"></i></a>
+    <a href="https://github.com/asalber/aprendizaje-automatico-manual" title="Ejecutar el código" class="quarto-navigation-tool px-1" aria-label="Ejecutar el código"><i class="bi bi-github"></i></a>
+    <div class="dropdown">
+      <a href="" title="Descargar" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Descargar"><i class="bi bi-download"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="./manual-aprendizaje-automatico.pdf">
+              <i class="bi bi-file-pdf pe-1"></i>
+            Descargar PDF
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="./manual-aprendizaje-automatico.epub">
+              <i class="bi bi-journal pe-1"></i>
+            Descargar ePub
+            </a>
+          </li>
+      </ul>
+    </div>
+    <a href="https://www.linkedin.com/sharing/share-offsite/?url=|url|" title="LinkedIn" class="quarto-navigation-tool px-1" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Alternar modo oscuro"><i class="bi"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Buscar"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Prefacio</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-introduccion.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Introducción al aprendizaje automático</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-redes-neuronales-feed-forward.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Redes neuronales alimentadas hacia delante</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-redes-neuronales-recurrentes.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Redes neuronales recurrentes</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bibliografía</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Indice de contenidos</h2>
+   
+  <ul>
+  <li><a href="#series-temporales-y-aprendizaje-automático" id="toc-series-temporales-y-aprendizaje-automático" class="nav-link active" data-scroll-target="#series-temporales-y-aprendizaje-automático"><span class="header-section-number">3.1</span> Series temporales y aprendizaje automático</a>
+  <ul class="collapse">
+  <li><a href="#qué-es-una-serie-temporal" id="toc-qué-es-una-serie-temporal" class="nav-link" data-scroll-target="#qué-es-una-serie-temporal"><span class="header-section-number">3.1.1</span> ¿Qué es una serie temporal?</a></li>
+  <li><a href="#hechos-estilizados-de-las-series-financieras" id="toc-hechos-estilizados-de-las-series-financieras" class="nav-link" data-scroll-target="#hechos-estilizados-de-las-series-financieras"><span class="header-section-number">3.1.2</span> Hechos estilizados de las series financieras</a></li>
+  <li><a href="#de-serie-temporal-a-problema-supervisado" id="toc-de-serie-temporal-a-problema-supervisado" class="nav-link" data-scroll-target="#de-serie-temporal-a-problema-supervisado"><span class="header-section-number">3.1.3</span> De serie temporal a problema supervisado</a></li>
+  <li><a href="#por-qué-no-basta-una-red-densa" id="toc-por-qué-no-basta-una-red-densa" class="nav-link" data-scroll-target="#por-qué-no-basta-una-red-densa"><span class="header-section-number">3.1.4</span> ¿Por qué no basta una red densa?</a></li>
+  <li><a href="#ejemplo-predecir-la-siguiente-palabra" id="toc-ejemplo-predecir-la-siguiente-palabra" class="nav-link" data-scroll-target="#ejemplo-predecir-la-siguiente-palabra"><span class="header-section-number">3.1.5</span> Ejemplo: predecir la siguiente palabra</a></li>
+  </ul></li>
+  <li><a href="#la-red-recurrente-simple" id="toc-la-red-recurrente-simple" class="nav-link" data-scroll-target="#la-red-recurrente-simple"><span class="header-section-number">3.2</span> La red recurrente simple</a>
+  <ul class="collapse">
+  <li><a href="#de-la-neurona-tradicional-a-la-neurona-recurrente" id="toc-de-la-neurona-tradicional-a-la-neurona-recurrente" class="nav-link" data-scroll-target="#de-la-neurona-tradicional-a-la-neurona-recurrente"><span class="header-section-number">3.2.1</span> De la neurona tradicional a la neurona recurrente</a></li>
+  <li><a href="#dimensiones-de-las-matrices-de-pesos" id="toc-dimensiones-de-las-matrices-de-pesos" class="nav-link" data-scroll-target="#dimensiones-de-las-matrices-de-pesos"><span class="header-section-number">3.2.2</span> Dimensiones de las matrices de pesos</a></li>
+  <li><a href="#desenrollado-en-el-tiempo" id="toc-desenrollado-en-el-tiempo" class="nav-link" data-scroll-target="#desenrollado-en-el-tiempo"><span class="header-section-number">3.2.3</span> Desenrollado en el tiempo</a></li>
+  <li><a href="#memoria-del-estado-oculto" id="toc-memoria-del-estado-oculto" class="nav-link" data-scroll-target="#memoria-del-estado-oculto"><span class="header-section-number">3.2.4</span> Memoria del estado oculto</a></li>
+  <li><a href="#configuraciones-de-entrada-y-salida" id="toc-configuraciones-de-entrada-y-salida" class="nav-link" data-scroll-target="#configuraciones-de-entrada-y-salida"><span class="header-section-number">3.2.5</span> Configuraciones de entrada y salida</a></li>
+  <li><a href="#función-de-pérdida" id="toc-función-de-pérdida" class="nav-link" data-scroll-target="#función-de-pérdida"><span class="header-section-number">3.2.6</span> Función de pérdida</a></li>
+  </ul></li>
+  <li><a href="#retropropagación-a-través-del-tiempo" id="toc-retropropagación-a-través-del-tiempo" class="nav-link" data-scroll-target="#retropropagación-a-través-del-tiempo"><span class="header-section-number">3.3</span> Retropropagación a través del tiempo</a>
+  <ul class="collapse">
+  <li><a href="#la-idea" id="toc-la-idea" class="nav-link" data-scroll-target="#la-idea"><span class="header-section-number">3.3.1</span> La idea</a></li>
+  <li><a href="#notación" id="toc-notación" class="nav-link" data-scroll-target="#notación"><span class="header-section-number">3.3.2</span> Notación</a></li>
+  <li><a href="#el-gradiente-del-estado-oculto" id="toc-el-gradiente-del-estado-oculto" class="nav-link" data-scroll-target="#el-gradiente-del-estado-oculto"><span class="header-section-number">3.3.3</span> El gradiente del estado oculto</a></li>
+  <li><a href="#gradientes-de-los-pesos" id="toc-gradientes-de-los-pesos" class="nav-link" data-scroll-target="#gradientes-de-los-pesos"><span class="header-section-number">3.3.4</span> Gradientes de los pesos</a></li>
+  <li><a href="#el-algoritmo-bptt" id="toc-el-algoritmo-bptt" class="nav-link" data-scroll-target="#el-algoritmo-bptt"><span class="header-section-number">3.3.5</span> El algoritmo BPTT</a></li>
+  <li><a href="#visión-global-suma-sobre-caminos" id="toc-visión-global-suma-sobre-caminos" class="nav-link" data-scroll-target="#visión-global-suma-sobre-caminos"><span class="header-section-number">3.3.6</span> Visión global: suma sobre caminos</a></li>
+  <li><a href="#bptt-truncada" id="toc-bptt-truncada" class="nav-link" data-scroll-target="#bptt-truncada"><span class="header-section-number">3.3.7</span> BPTT truncada</a></li>
+  <li><a href="#el-problema-de-los-gradientes" id="toc-el-problema-de-los-gradientes" class="nav-link" data-scroll-target="#el-problema-de-los-gradientes"><span class="header-section-number">3.3.8</span> El problema de los gradientes</a></li>
+  <li><a href="#ejemplo-numérico-de-actualización-de-pesos" id="toc-ejemplo-numérico-de-actualización-de-pesos" class="nav-link" data-scroll-target="#ejemplo-numérico-de-actualización-de-pesos"><span class="header-section-number">3.3.9</span> Ejemplo numérico de actualización de pesos</a></li>
+  <li><a href="#redes-recurrentes-profundas" id="toc-redes-recurrentes-profundas" class="nav-link" data-scroll-target="#redes-recurrentes-profundas"><span class="header-section-number">3.3.10</span> Redes recurrentes profundas</a></li>
+  </ul></li>
+  <li><a href="#sec-lstm-gru" id="toc-sec-lstm-gru" class="nav-link" data-scroll-target="#sec-lstm-gru"><span class="header-section-number">3.4</span> LSTM y GRU</a>
+  <ul class="collapse">
+  <li><a href="#la-idea-de-la-lstm" id="toc-la-idea-de-la-lstm" class="nav-link" data-scroll-target="#la-idea-de-la-lstm"><span class="header-section-number">3.4.1</span> La idea de la LSTM</a></li>
+  <li><a href="#las-ecuaciones-de-la-lstm" id="toc-las-ecuaciones-de-la-lstm" class="nav-link" data-scroll-target="#las-ecuaciones-de-la-lstm"><span class="header-section-number">3.4.2</span> Las ecuaciones de la LSTM</a></li>
+  <li><a href="#qué-hace-cada-puerta" id="toc-qué-hace-cada-puerta" class="nav-link" data-scroll-target="#qué-hace-cada-puerta"><span class="header-section-number">3.4.3</span> ¿Qué hace cada puerta?</a></li>
+  <li><a href="#la-celda-de-memoria-dimensiones-e-inicialización" id="toc-la-celda-de-memoria-dimensiones-e-inicialización" class="nav-link" data-scroll-target="#la-celda-de-memoria-dimensiones-e-inicialización"><span class="header-section-number">3.4.4</span> La celda de memoria: dimensiones e inicialización</a></li>
+  <li><a href="#actualización-de-la-celda" id="toc-actualización-de-la-celda" class="nav-link" data-scroll-target="#actualización-de-la-celda"><span class="header-section-number">3.4.5</span> Actualización de la celda</a></li>
+  <li><a href="#relación-entre-la-celda-y-las-puertas" id="toc-relación-entre-la-celda-y-las-puertas" class="nav-link" data-scroll-target="#relación-entre-la-celda-y-las-puertas"><span class="header-section-number">3.4.6</span> Relación entre la celda y las puertas</a></li>
+  <li><a href="#ejemplo-una-lstm-con-una-sola-unidad" id="toc-ejemplo-una-lstm-con-una-sola-unidad" class="nav-link" data-scroll-target="#ejemplo-una-lstm-con-una-sola-unidad"><span class="header-section-number">3.4.7</span> Ejemplo: una LSTM con una sola unidad</a></li>
+  <li><a href="#la-gru" id="toc-la-gru" class="nav-link" data-scroll-target="#la-gru"><span class="header-section-number">3.4.8</span> La GRU</a></li>
+  <li><a href="#qué-hace-cada-puerta-de-la-gru" id="toc-qué-hace-cada-puerta-de-la-gru" class="nav-link" data-scroll-target="#qué-hace-cada-puerta-de-la-gru"><span class="header-section-number">3.4.9</span> ¿Qué hace cada puerta de la GRU?</a></li>
+  <li><a href="#la-gru-frente-a-la-lstm" id="toc-la-gru-frente-a-la-lstm" class="nav-link" data-scroll-target="#la-gru-frente-a-la-lstm"><span class="header-section-number">3.4.10</span> La GRU frente a la LSTM</a></li>
+  <li><a href="#ejemplo-una-gru-con-una-sola-unidad" id="toc-ejemplo-una-gru-con-una-sola-unidad" class="nav-link" data-scroll-target="#ejemplo-una-gru-con-una-sola-unidad"><span class="header-section-number">3.4.11</span> Ejemplo: una GRU con una sola unidad</a></li>
+  <li><a href="#lstm-frente-a-gru" id="toc-lstm-frente-a-gru" class="nav-link" data-scroll-target="#lstm-frente-a-gru"><span class="header-section-number">3.4.12</span> LSTM frente a GRU</a></li>
+  </ul></li>
+  <li><a href="#uso-de-las-redes-recurrentes" id="toc-uso-de-las-redes-recurrentes" class="nav-link" data-scroll-target="#uso-de-las-redes-recurrentes"><span class="header-section-number">3.5</span> Uso de las redes recurrentes</a>
+  <ul class="collapse">
+  <li><a href="#arquitecturas" id="toc-arquitecturas" class="nav-link" data-scroll-target="#arquitecturas"><span class="header-section-number">3.5.1</span> Arquitecturas</a></li>
+  <li><a href="#estabilidad-y-regularización" id="toc-estabilidad-y-regularización" class="nav-link" data-scroll-target="#estabilidad-y-regularización"><span class="header-section-number">3.5.2</span> Estabilidad y regularización</a></li>
+  <li><a href="#diseño-de-ventanas-y-preparación-de-datos" id="toc-diseño-de-ventanas-y-preparación-de-datos" class="nav-link" data-scroll-target="#diseño-de-ventanas-y-preparación-de-datos"><span class="header-section-number">3.5.3</span> Diseño de ventanas y preparación de datos</a></li>
+  <li><a href="#validación-temporal" id="toc-validación-temporal" class="nav-link" data-scroll-target="#validación-temporal"><span class="header-section-number">3.5.4</span> Validación temporal</a></li>
+  <li><a href="#errores-típicos-en-finanzas" id="toc-errores-típicos-en-finanzas" class="nav-link" data-scroll-target="#errores-típicos-en-finanzas"><span class="header-section-number">3.5.5</span> Errores típicos en finanzas</a></li>
+  <li><a href="#modelos-de-referencia-obligatorios" id="toc-modelos-de-referencia-obligatorios" class="nav-link" data-scroll-target="#modelos-de-referencia-obligatorios"><span class="header-section-number">3.5.6</span> Modelos de referencia obligatorios</a></li>
+  </ul></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/asalber/aprendizaje-automatico-manual/edit/main/09-redes-neuronales-recurrentes.qmd" class="toc-action"><i class="bi bi-github"></i>Editar esta página</a></li><li><a href="https://github.com/asalber/aprendizaje-automatico-manual/issues/new" class="toc-action"><i class="bi empty"></i>Informar de un problema</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span id="sec-redes-recurrentes" class="quarto-section-identifier"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Redes neuronales recurrentes</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Las redes del capítulo anterior tratan cada ejemplo de forma aislada: la salida depende únicamente de la entrada actual. Muchos datos, sin embargo, tienen una estructura secuencial en la que el orden importa y el pasado condiciona el presente. Es el caso de las series temporales, del texto o de la voz. En este capítulo estudiamos las redes neuronales recurrentes, que incorporan una memoria interna para procesar secuencias, y prestamos especial atención a su aplicación a las series temporales financieras. Empezamos repasando qué es una serie temporal y cómo convertirla en un problema de aprendizaje supervisado; después presentamos la red recurrente simple y su algoritmo de entrenamiento, analizamos sus limitaciones y vemos cómo las superan las arquitecturas LSTM y GRU. Terminamos con recomendaciones prácticas para usar estas redes con datos reales.</p>
+<section id="series-temporales-y-aprendizaje-automático" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="series-temporales-y-aprendizaje-automático"><span class="header-section-number">3.1</span> Series temporales y aprendizaje automático</h2>
+<section id="qué-es-una-serie-temporal" class="level3" data-number="3.1.1">
+<h3 data-number="3.1.1" class="anchored" data-anchor-id="qué-es-una-serie-temporal"><span class="header-section-number">3.1.1</span> ¿Qué es una serie temporal?</h3>
+<div id="def-serie-temporal" class="theorem definition">
+<p><span class="theorem-title"><strong>Definición 3.1 (Serie temporal)</strong></span> Una <em>serie temporal</em> es una sucesión de observaciones ordenadas en el tiempo: <span class="math inline">\(y_1, y_2, \dots, y_T\)</span>.</p>
+</div>
+<p>En una serie temporal suelen distinguirse tres componentes: la <strong>tendencia</strong>, que recoge la evolución a largo plazo; la <strong>estacionalidad</strong>, formada por patrones que se repiten con un periodo fijo; y el <strong>ruido</strong>, la parte que no se puede explicar. Un ejemplo clásico con tendencia y estacionalidad es el número mensual de pasajeros de una línea aérea, que crece con los años y presenta picos todos los veranos.</p>
+<p>Hay además dos conceptos clave para el análisis de series temporales:</p>
+<ul>
+<li>La <strong>estacionariedad</strong>: una serie es estacionaria cuando su media, su varianza y su autocorrelación son constantes en el tiempo.</li>
+<li>La <strong>autocorrelación</strong>: <span class="math inline">\(\rho_k = \operatorname{corr}(y_t, y_{t-k})\)</span> mide cuánto se parece la serie a sí misma desplazada <span class="math inline">\(k\)</span> pasos.</li>
+</ul>
+</section>
+<section id="hechos-estilizados-de-las-series-financieras" class="level3" data-number="3.1.2">
+<h3 data-number="3.1.2" class="anchored" data-anchor-id="hechos-estilizados-de-las-series-financieras"><span class="header-section-number">3.1.2</span> Hechos estilizados de las series financieras</h3>
+<p>Las series financieras presentan una serie de regularidades empíricas, conocidas como <em>hechos estilizados</em>, que condicionan qué se puede predecir y qué no:</p>
+<ul>
+<li>Los <strong>rendimientos</strong> son casi impredecibles: su autocorrelación es cercana a cero.</li>
+<li>Tienen <strong>colas pesadas</strong>: los movimientos extremos son más frecuentes de lo que predeciría una distribución normal.</li>
+<li>La <strong>volatilidad se agrupa</strong>: a días agitados les siguen días agitados, y a días tranquilos, días tranquilos.</li>
+<li>Por tanto, aunque los rendimientos <span class="math inline">\(r_t\)</span> no estén autocorrelacionados, sus valores absolutos <span class="math inline">\(|r_t|\)</span> y sus cuadrados <span class="math inline">\(r_t^2\)</span> sí lo están, y con mucha memoria.</li>
+</ul>
+<p>La consecuencia práctica es importante: predecir el precio de mañana es casi imposible, pero predecir <strong>cuánto se moverá</strong> es mucho más razonable.</p>
+</section>
+<section id="de-serie-temporal-a-problema-supervisado" class="level3" data-number="3.1.3">
+<h3 data-number="3.1.3" class="anchored" data-anchor-id="de-serie-temporal-a-problema-supervisado"><span class="header-section-number">3.1.3</span> De serie temporal a problema supervisado</h3>
+<p>Para aplicar técnicas de aprendizaje supervisado a una serie temporal hay que convertirla en un conjunto de pares entrada-salida. La forma habitual es utilizar una <strong>ventana deslizante</strong> de longitud <span class="math inline">\(L\)</span> y un horizonte de predicción <span class="math inline">\(h\)</span>: cada ventana de <span class="math inline">\(L\)</span> observaciones consecutivas es una entrada, y el valor de la serie <span class="math inline">\(h\)</span> pasos después del final de la ventana es el objetivo,</p>
+<p><span class="math display">\[
+\underbrace{(y_{t-L+1}, \dots, y_t)}_{\text{entrada } \mathbf{x}_t} \;\longrightarrow\; \underbrace{y_{t+h}}_{\text{objetivo}}.
+\]</span></p>
+<p>La <a href="#fig-ventana-deslizante" class="quarto-xref">Figura&nbsp;<span>3.1</span></a> ilustra el procedimiento. Hay que tener presente que las muestras consecutivas <strong>se solapan</strong> y, por tanto, no son independientes, algo que habrá que tener en cuenta al validar los modelos.</p>
+<div id="fig-ventana-deslizante" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-ventana-deslizante-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/ventana-deslizante.svg" class="img-fluid figure-img" style="width:95.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-ventana-deslizante-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.1: Construcción de ejemplos con una ventana deslizante.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="por-qué-no-basta-una-red-densa" class="level3" data-number="3.1.4">
+<h3 data-number="3.1.4" class="anchored" data-anchor-id="por-qué-no-basta-una-red-densa"><span class="header-section-number">3.1.4</span> ¿Por qué no basta una red densa?</h3>
+<p>Una vez construidas las ventanas podríamos usar directamente una red alimentada hacia delante como las del <a href="08-redes-neuronales-feed-forward.html" class="quarto-xref"><span>Capítulo 2</span></a>, tomando cada ventana como un vector de entrada. Este enfoque tiene, sin embargo, varias limitaciones:</p>
+<ul>
+<li>Necesita un <strong>tamaño de entrada fijo</strong>.</li>
+<li>Trata cada posición de la ventana con <strong>pesos distintos</strong>, de modo que no sabe que el paso 3 y el paso 4 son “lo mismo, un día después”.</li>
+<li>No tiene <strong>memoria</strong> más allá de la ventana.</li>
+</ul>
+<p>Lo que buscamos es un modelo que procese la secuencia <strong>paso a paso</strong>, que <strong>comparta los pesos</strong> entre pasos y que mantenga un <strong>resumen</strong> de lo visto hasta el momento. Eso es precisamente una <strong>red neuronal recurrente</strong> <span class="citation" data-cites="hyndman2021 zhang2023 karpathy2015">(véase <a href="references.html#ref-hyndman2021" role="doc-biblioref">Hyndman y Athanasopoulos 2021</a>, caps. 2 y 9; <a href="references.html#ref-zhang2023" role="doc-biblioref">Zhang et&nbsp;al. 2023, sec. 9.1</a>; y, para una visión más intuitiva, <a href="references.html#ref-karpathy2015" role="doc-biblioref">Karpathy 2015</a>)</span>.</p>
+</section>
+<section id="ejemplo-predecir-la-siguiente-palabra" class="level3" data-number="3.1.5">
+<h3 data-number="3.1.5" class="anchored" data-anchor-id="ejemplo-predecir-la-siguiente-palabra"><span class="header-section-number">3.1.5</span> Ejemplo: predecir la siguiente palabra</h3>
+<p>La necesidad de memoria se aprecia muy bien en el problema de predecir la siguiente palabra de una frase (<a href="#fig-prediccion-palabras" class="quarto-xref">Figura&nbsp;<span>3.2</span></a>).</p>
+<div id="fig-prediccion-palabras" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-prediccion-palabras-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/prediccion-palabras.svg" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-prediccion-palabras-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.2: Predicción de la siguiente palabra en una frase.
+</figcaption>
+</figure>
+</div>
+<p>Para acertar la palabra <strong>«francés»</strong> hay que recordar la palabra <strong>«Francia»</strong>, que aparece siete palabras antes. Un modelo que solo viera una ventana de tres palabras, «hablo con fluidez», podría completar la frase con «inglés», «alemán» o cualquier otro idioma. Algo parecido ocurre con la concordancia gramatical: en la frase «Las <strong>casas</strong> que vimos ayer eran muy …», la siguiente palabra será «bonit<strong>as</strong>», porque el género y el número dependen de «casas» y no de las palabras más cercanas.</p>
+<p>Una red recurrente lee la frase <strong>palabra a palabra</strong> y va guardando en su estado <span class="math inline">\(h_t\)</span> la información que necesita de las palabras anteriores.</p>
+</section>
+</section>
+<section id="la-red-recurrente-simple" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="la-red-recurrente-simple"><span class="header-section-number">3.2</span> La red recurrente simple</h2>
+<section id="de-la-neurona-tradicional-a-la-neurona-recurrente" class="level3" data-number="3.2.1">
+<h3 data-number="3.2.1" class="anchored" data-anchor-id="de-la-neurona-tradicional-a-la-neurona-recurrente"><span class="header-section-number">3.2.1</span> De la neurona tradicional a la neurona recurrente</h3>
+<p>Recordemos que en el perceptrón (<a href="08-redes-neuronales-feed-forward.html#fig-perceptron" class="quarto-xref">Figura&nbsp;<span>2.2</span></a>) la salida depende <strong>solo de la entrada actual</strong>: la neurona no tiene memoria. La neurona recurrente añade un bucle de realimentación que le permite tener en cuenta su propio estado anterior.</p>
+<div id="def-neurona-recurrente" class="theorem definition">
+<p><span class="theorem-title"><strong>Definición 3.2 (Neurona recurrente (red de Elman))</strong></span> Una <em>neurona recurrente</em> recibe en cada paso <span class="math inline">\(t\)</span> un vector de entrada <span class="math inline">\(x_t\)</span> y su propio <strong>estado oculto</strong> del paso anterior <span class="math inline">\(h_{t-1}\)</span>: <span class="math display">\[
+h_t = f\left(W_{xh}\, x_t + W_{hh}\, h_{t-1} + b_h\right),
+\qquad
+\hat{y}_t = g\left(W_{hy}\, h_t + b_y\right)
+\]</span></p>
+</div>
+<p>La <em>función de activación</em> <span class="math inline">\(f\)</span> suele ser la tangente hiperbólica o la ReLU, mientras que la <em>función de salida</em> <span class="math inline">\(g\)</span> depende de la tarea: la identidad para regresión y la softmax para clasificación. Un aspecto fundamental es que los pesos <span class="math inline">\(W_{xh}\)</span>, <span class="math inline">\(W_{hh}\)</span> y <span class="math inline">\(W_{hy}\)</span> son <strong>los mismos en todos los pasos</strong>. Esta arquitectura fue propuesta por <span class="citation" data-cites="elman1990">Elman (<a href="references.html#ref-elman1990" role="doc-biblioref">1990</a>)</span> y su esquema se muestra en la <a href="#fig-neurona-recurrente" class="quarto-xref">Figura&nbsp;<span>3.3</span></a>.</p>
+<div id="fig-neurona-recurrente" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-neurona-recurrente-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/neurona-recurrente.svg" class="img-fluid figure-img" style="width:95.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-neurona-recurrente-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.3: Esquema de la neurona recurrente.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="dimensiones-de-las-matrices-de-pesos" class="level3" data-number="3.2.2">
+<h3 data-number="3.2.2" class="anchored" data-anchor-id="dimensiones-de-las-matrices-de-pesos"><span class="header-section-number">3.2.2</span> Dimensiones de las matrices de pesos</h3>
+<p>Supongamos que tenemos <span class="math inline">\(d\)</span> variables de entrada, <span class="math inline">\(n\)</span> unidades ocultas y <span class="math inline">\(m\)</span> salidas, de modo que <span class="math inline">\(x_t \in \mathbb{R}^d\)</span>, <span class="math inline">\(h_t \in \mathbb{R}^n\)</span> e <span class="math inline">\(\hat{y}_t \in \mathbb{R}^m\)</span> son vectores columna. Las dimensiones de las matrices de pesos quedan entonces determinadas, como muestra la <a href="#fig-dimensiones-pesos" class="quarto-xref">Figura&nbsp;<span>3.4</span></a>.</p>
+<div id="fig-dimensiones-pesos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dimensiones-pesos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/dimensiones-pesos.svg" class="img-fluid figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dimensiones-pesos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.4: Dimensiones de las matrices de pesos de una red recurrente.
+</figcaption>
+</figure>
+</div>
+<p>La siguiente tabla resume los parámetros de la red.</p>
+<div id="tbl-parametros-rnn" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-parametros-rnn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3.1: Parámetros de una red recurrente simple.
+</figcaption>
+<div aria-describedby="tbl-parametros-rnn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Parámetro</th>
+<th>Dimensión</th>
+<th>Conecta</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(W_{xh}\)</span></td>
+<td><span class="math inline">\(n \times d\)</span></td>
+<td>la entrada <span class="math inline">\(x_t\)</span> con el estado <span class="math inline">\(h_t\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(W_{hh}\)</span></td>
+<td><span class="math inline">\(n \times n\)</span></td>
+<td>el estado anterior <span class="math inline">\(h_{t-1}\)</span> con el estado <span class="math inline">\(h_t\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(b_h\)</span></td>
+<td><span class="math inline">\(n \times 1\)</span></td>
+<td>sesgo del estado</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(W_{hy}\)</span></td>
+<td><span class="math inline">\(m \times n\)</span></td>
+<td>el estado <span class="math inline">\(h_t\)</span> con la salida <span class="math inline">\(\hat{y}_t\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(b_y\)</span></td>
+<td><span class="math inline">\(m \times 1\)</span></td>
+<td>sesgo de la salida</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>La matriz recurrente <span class="math inline">\(W_{hh}\)</span> es siempre <strong>cuadrada</strong>, pero en general <strong>no es simétrica</strong>: su elemento <span class="math inline">\(w_{ij}\)</span> es el peso con el que la unidad <span class="math inline">\(j\)</span> en el paso <span class="math inline">\(t-1\)</span> influye sobre la unidad <span class="math inline">\(i\)</span> en el paso <span class="math inline">\(t\)</span>. El número total de parámetros es <span class="math inline">\(n(d + n + 1) + m(n + 1)\)</span>, que es <strong>independiente de la longitud</strong> <span class="math inline">\(T\)</span> de la secuencia gracias a que los pesos se comparten.</p>
+<div id="exm-parametros-rnn" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 3.1</strong></span> Con <span class="math inline">\(d = 5\)</span> variables de entrada, <span class="math inline">\(n = 32\)</span> unidades ocultas y <span class="math inline">\(m = 1\)</span> salida, la red tiene <span class="math inline">\(32 \cdot 38 + 33 = 1\,249\)</span> parámetros.</p>
+</div>
+</section>
+<section id="desenrollado-en-el-tiempo" class="level3" data-number="3.2.3">
+<h3 data-number="3.2.3" class="anchored" data-anchor-id="desenrollado-en-el-tiempo"><span class="header-section-number">3.2.3</span> Desenrollado en el tiempo</h3>
+<p>Para entender cómo funciona y cómo se entrena una red recurrente es muy útil <strong>desenrollarla</strong> en el tiempo, dibujando una copia de la red para cada paso de la secuencia (<a href="#fig-rnn-desenrollada" class="quarto-xref">Figura&nbsp;<span>3.5</span></a>). Vista así, una red recurrente desenrollada no es más que una red profunda de <span class="math inline">\(T\)</span> capas <strong>con pesos compartidos</strong>.</p>
+<div id="fig-rnn-desenrollada" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rnn-desenrollada-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/rnn-desenrollada.svg" class="img-fluid figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rnn-desenrollada-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.5: Red recurrente desenrollada en el tiempo.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="memoria-del-estado-oculto" class="level3" data-number="3.2.4">
+<h3 data-number="3.2.4" class="anchored" data-anchor-id="memoria-del-estado-oculto"><span class="header-section-number">3.2.4</span> Memoria del estado oculto</h3>
+<p>El estado oculto es la memoria de la red: <span class="math inline">\(h_t\)</span> acumula los efectos de todas las entradas previas <span class="math inline">\(x_1, \dots, x_t\)</span>. Esta memoria es, sin embargo, sensible a la escala de los datos y de los pesos. Una inicialización ortogonal o uniforme de los pesos evita explosiones al comienzo del entrenamiento, y escalar y normalizar las entradas mantiene la señal en el rango útil de la función de activación. Además, como veremos enseguida, la longitud de las dependencias que una red recurrente simple puede aprender <strong>decrece</strong> con la distancia temporal debido al desvanecimiento o la explosión del gradiente.</p>
+</section>
+<section id="configuraciones-de-entrada-y-salida" class="level3" data-number="3.2.5">
+<h3 data-number="3.2.5" class="anchored" data-anchor-id="configuraciones-de-entrada-y-salida"><span class="header-section-number">3.2.5</span> Configuraciones de entrada y salida</h3>
+<p>Las redes recurrentes son muy flexibles en cuanto a la forma de sus entradas y salidas. La <a href="#fig-configuraciones-rnn" class="quarto-xref">Figura&nbsp;<span>3.6</span></a> muestra las configuraciones más habituales, que se describen en la tabla siguiente.</p>
+<div id="fig-configuraciones-rnn" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-configuraciones-rnn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/configuraciones-rnn.svg" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-configuraciones-rnn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.6: Configuraciones de entrada y salida de una red recurrente.
+</figcaption>
+</figure>
+</div>
+<div id="tbl-configuraciones-rnn" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-configuraciones-rnn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3.2: Configuraciones de entrada y salida.
+</figcaption>
+<div aria-describedby="tbl-configuraciones-rnn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Configuración</th>
+<th>Entrada → salida</th>
+<th>Ejemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Uno a muchos</td>
+<td>valor → secuencia</td>
+<td>Generar una secuencia a partir de un contexto (descripción de imágenes)</td>
+</tr>
+<tr class="even">
+<td>Muchos a uno</td>
+<td>secuencia → valor</td>
+<td>Clasificar una secuencia, predecir la volatilidad del mes siguiente</td>
+</tr>
+<tr class="odd">
+<td>Muchos a muchos sincronizado</td>
+<td>secuencia → secuencia (misma longitud)</td>
+<td>Etiquetar cada día como alcista o bajista</td>
+</tr>
+<tr class="even">
+<td>Muchos a muchos con desfase</td>
+<td>secuencia → secuencia (otra longitud)</td>
+<td>Traducción, predecir los próximos 5 días (codificador-decodificador)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="función-de-pérdida" class="level3" data-number="3.2.6">
+<h3 data-number="3.2.6" class="anchored" data-anchor-id="función-de-pérdida"><span class="header-section-number">3.2.6</span> Función de pérdida</h3>
+<p>Cuando la secuencia tiene una etiqueta en cada paso, la pérdida total es la suma de las pérdidas de todos los pasos:</p>
+<p><span class="math display">\[
+\mathcal{L} = \sum_{t=1}^T \ell(y_t, \hat{y}_t),
+\]</span></p>
+<p>donde <span class="math inline">\(\hat{y}_t\)</span> es la predicción del modelo y <span class="math inline">\(\ell\)</span> la pérdida apropiada para el problema (error cuadrático, entropía cruzada, etc.). En las tareas <strong>muchos a uno</strong>, como clasificar una secuencia, se usa solo la pérdida del último paso: <span class="math inline">\(\mathcal{L} = \ell(y_T, \hat{y}_T)\)</span>.</p>
+</section>
+</section>
+<section id="retropropagación-a-través-del-tiempo" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="retropropagación-a-través-del-tiempo"><span class="header-section-number">3.3</span> Retropropagación a través del tiempo</h2>
+<section id="la-idea" class="level3" data-number="3.3.1">
+<h3 data-number="3.3.1" class="anchored" data-anchor-id="la-idea"><span class="header-section-number">3.3.1</span> La idea</h3>
+<p>Para entrenar una red recurrente no hace falta un algoritmo nuevo. La <strong>retropropagación a través del tiempo</strong> (BPTT, del inglés <em>backpropagation through time</em>) <span class="citation" data-cites="werbos1990">(<a href="references.html#ref-werbos1990" role="doc-biblioref">Werbos 1990</a>)</span> es simplemente la retropropagación del <a href="08-redes-neuronales-feed-forward.html" class="quarto-xref"><span>Capítulo 2</span></a> aplicada a la <strong>red desenrollada</strong>:</p>
+<ol type="1">
+<li><strong>Desenrollar</strong> la red durante los <span class="math inline">\(T\)</span> pasos de la secuencia.</li>
+<li><strong>Paso hacia delante:</strong> calcular y <strong>guardar</strong> los estados <span class="math inline">\(h_1, \dots, h_T\)</span>, las salidas <span class="math inline">\(\hat{y}_t\)</span> y la pérdida <span class="math inline">\(\mathcal{L} = \sum_t \ell_t\)</span>.</li>
+<li><strong>Paso hacia atrás:</strong> propagar el gradiente desde <span class="math inline">\(t = T\)</span> hasta <span class="math inline">\(t = 1\)</span>.</li>
+<li><strong>Sumar</strong> las contribuciones de todos los pasos: como los pesos se comparten, el gradiente de cada peso es la suma de sus gradientes en cada paso.</li>
+</ol>
+<p>La <a href="#fig-bptt" class="quarto-xref">Figura&nbsp;<span>3.7</span></a> muestra el flujo del gradiente en la red desenrollada. Lo más importante que hay que observar es que cada estado <span class="math inline">\(h_t\)</span> influye en la pérdida por <strong>dos caminos</strong>: a través de su salida <span class="math inline">\(\hat{y}_t\)</span> y a través del estado siguiente <span class="math inline">\(h_{t+1}\)</span>.</p>
+<div id="fig-bptt" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bptt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/bptt.svg" class="img-fluid figure-img" style="width:75.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bptt-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.7: Flujo del gradiente en la retropropagación a través del tiempo.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="notación" class="level3" data-number="3.3.2">
+<h3 data-number="3.3.2" class="anchored" data-anchor-id="notación"><span class="header-section-number">3.3.2</span> Notación</h3>
+<p>Para obtener las fórmulas consideraremos una red de Elman con salida lineal:</p>
+<p><span class="math display">\[
+a_t = W_{xh}\, x_t + W_{hh}\, h_{t-1} + b_h, \qquad h_t = \tanh(a_t), \qquad \hat{y}_t = W_{hy}\, h_t + b_y.
+\]</span></p>
+<p>Aquí <span class="math inline">\(a_t\)</span> es la <strong>entrada neta</strong> de la capa oculta en el paso <span class="math inline">\(t\)</span>, y llamaremos <span class="math inline">\(\delta_t = \partial \mathcal{L} / \partial a_t\)</span> al <strong>error</strong> de la capa oculta en ese paso, igual que en la retropropagación de una red densa. Por su parte, <span class="math inline">\(\partial \ell_t / \partial \hat{y}_t\)</span> es el error de la salida; con el error cuadrático <span class="math inline">\(\ell_t = \tfrac{1}{2}\|\hat{y}_t - y_t\|^2\)</span> vale <span class="math inline">\(\hat{y}_t - y_t\)</span>.</p>
+</section>
+<section id="el-gradiente-del-estado-oculto" class="level3" data-number="3.3.3">
+<h3 data-number="3.3.3" class="anchored" data-anchor-id="el-gradiente-del-estado-oculto"><span class="header-section-number">3.3.3</span> El gradiente del estado oculto</h3>
+<p>Como <span class="math inline">\(h_t\)</span> influye en la pérdida por dos caminos, su gradiente es la suma de dos términos, y se calcula <strong>hacia atrás</strong>, empezando por el último paso:</p>
+<p><span class="math display">\[
+\frac{\partial \mathcal{L}}{\partial h_t} = \underbrace{W_{hy}^{\top}\, \frac{\partial \ell_t}{\partial \hat{y}_t}}_{\text{a través de } \hat{y}_t} + \underbrace{W_{hh}^{\top}\, \delta_{t+1}}_{\text{a través de } h_{t+1}},
+\qquad
+\delta_t = \left(1 - h_t^2\right) \odot \frac{\partial \mathcal{L}}{\partial h_t},
+\]</span></p>
+<p>donde <span class="math inline">\(1 - h_t^2\)</span> es la derivada de la tangente hiperbólica en <span class="math inline">\(a_t\)</span>. En el último paso no hay estado siguiente, así que se toma <span class="math inline">\(\delta_{T+1} = 0\)</span>. En una tarea <strong>muchos a uno</strong> solo hay pérdida en el último paso, de modo que <span class="math inline">\(\partial \ell_t / \partial \hat{y}_t = 0\)</span> para <span class="math inline">\(t &lt; T\)</span> y el error llega a los pasos anteriores únicamente por el camino recurrente.</p>
+</section>
+<section id="gradientes-de-los-pesos" class="level3" data-number="3.3.4">
+<h3 data-number="3.3.4" class="anchored" data-anchor-id="gradientes-de-los-pesos"><span class="header-section-number">3.3.4</span> Gradientes de los pesos</h3>
+<p>Conocidos los errores <span class="math inline">\(\delta_t\)</span>, cada peso acumula su gradiente en <strong>todos los pasos</strong>:</p>
+<p><span class="math display">\[
+\begin{aligned}
+\frac{\partial \mathcal{L}}{\partial W_{hy}} &amp;= \sum_{t=1}^{T} \frac{\partial \ell_t}{\partial \hat{y}_t}\, h_t^{\top}, &amp;
+\frac{\partial \mathcal{L}}{\partial b_y} &amp;= \sum_{t=1}^{T} \frac{\partial \ell_t}{\partial \hat{y}_t}, \\
+\frac{\partial \mathcal{L}}{\partial W_{xh}} &amp;= \sum_{t=1}^{T} \delta_t\, x_t^{\top}, &amp;
+\frac{\partial \mathcal{L}}{\partial b_h} &amp;= \sum_{t=1}^{T} \delta_t, \\
+\frac{\partial \mathcal{L}}{\partial W_{hh}} &amp;= \sum_{t=1}^{T} \delta_t\, h_{t-1}^{\top}. &amp;&amp;
+\end{aligned}
+\]</span></p>
+<p>Es la misma regla que en una red densa, “error por entrada de la conexión”, sumada sobre todos los pasos.</p>
+</section>
+<section id="el-algoritmo-bptt" class="level3" data-number="3.3.5">
+<h3 data-number="3.3.5" class="anchored" data-anchor-id="el-algoritmo-bptt"><span class="header-section-number">3.3.5</span> El algoritmo BPTT</h3>
+<p>Reuniendo todo lo anterior, el algoritmo de retropropagación a través del tiempo queda así:</p>
+<ol type="1">
+<li><strong>Hacia delante:</strong> con <span class="math inline">\(h_0 = 0\)</span>, para <span class="math inline">\(t = 1, \dots, T\)</span> calcular y guardar <span class="math inline">\(a_t\)</span>, <span class="math inline">\(h_t\)</span>, <span class="math inline">\(\hat{y}_t\)</span> y <span class="math inline">\(\ell_t\)</span>.</li>
+<li><strong>Inicializar</strong> a cero los gradientes acumulados y <span class="math inline">\(\delta_{T+1} = 0\)</span>.</li>
+<li><strong>Hacia atrás:</strong> para <span class="math inline">\(t = T, T-1, \dots, 1\)</span>:
+<ul>
+<li>Calcular <span class="math inline">\(\dfrac{\partial \mathcal{L}}{\partial h_t}\)</span> y <span class="math inline">\(\delta_t\)</span>.</li>
+<li>Sumar las contribuciones del paso <span class="math inline">\(t\)</span> a los gradientes de <span class="math inline">\(W_{hy}\)</span>, <span class="math inline">\(W_{xh}\)</span>, <span class="math inline">\(W_{hh}\)</span> y los sesgos.</li>
+</ul></li>
+<li><strong>Actualizar</strong> los pesos con el gradiente descendente o con otro optimizador (Adam, RMSProp).</li>
+</ol>
+<p>Como hay que guardar todos los estados del paso hacia delante, el coste en tiempo y en memoria crece <strong>linealmente con <span class="math inline">\(T\)</span></strong>.</p>
+</section>
+<section id="visión-global-suma-sobre-caminos" class="level3" data-number="3.3.6">
+<h3 data-number="3.3.6" class="anchored" data-anchor-id="visión-global-suma-sobre-caminos"><span class="header-section-number">3.3.6</span> Visión global: suma sobre caminos</h3>
+<p>Si se desenrolla la recurrencia de <span class="math inline">\(\delta_t\)</span>, el gradiente de <span class="math inline">\(W_{hh}\)</span> puede escribirse como una suma sobre <strong>todos los caminos</strong> que van desde cada pérdida <span class="math inline">\(\ell_t\)</span> hasta cada paso anterior <span class="math inline">\(k \le t\)</span>:</p>
+<p><span class="math display">\[
+\frac{\partial \mathcal{L}}{\partial W_{hh}} = \sum_{t=1}^{T} \sum_{k=1}^{t} \frac{\partial \ell_t}{\partial h_t}\, \frac{\partial h_t}{\partial h_k}\, \frac{\partial^{+} h_k}{\partial W_{hh}},
+\]</span></p>
+<p>donde <span class="math inline">\(\partial^{+} h_k / \partial W_{hh}\)</span> es la derivada inmediata, tomando <span class="math inline">\(h_{k-1}\)</span> como constante. El término <span class="math inline">\(\partial h_t / \partial h_k\)</span> mide cuánto influye el estado del paso <span class="math inline">\(k\)</span> en el del paso <span class="math inline">\(t\)</span>, y es un <strong>producto de <span class="math inline">\(t - k\)</span> jacobianos</strong>. De ahí, como veremos enseguida, proceden los problemas de los gradientes en las redes recurrentes.</p>
+</section>
+<section id="bptt-truncada" class="level3" data-number="3.3.7">
+<h3 data-number="3.3.7" class="anchored" data-anchor-id="bptt-truncada"><span class="header-section-number">3.3.7</span> BPTT truncada</h3>
+<p>Cuando las secuencias son muy largas, guardar todos los estados y propagar el gradiente a lo largo de toda la secuencia resulta caro e inestable. La <strong>BPTT truncada</strong> divide la secuencia en <strong>tramos de <span class="math inline">\(K\)</span> pasos</strong> (<a href="#fig-bptt-truncada" class="quarto-xref">Figura&nbsp;<span>3.8</span></a>). El <strong>estado</strong> pasa de un tramo al siguiente, de modo que la red conserva la memoria, pero el <strong>gradiente</strong> solo se propaga dentro de cada tramo. Esto reduce la memoria y el coste a <span class="math inline">\(K\)</span> pasos y estabiliza el entrenamiento, a cambio de que el gradiente no pueda capturar dependencias de más de <span class="math inline">\(K\)</span> pasos.</p>
+<div id="fig-bptt-truncada" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bptt-truncada-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/bptt-truncada.svg" class="img-fluid figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bptt-truncada-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.8: Retropropagación a través del tiempo truncada.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="el-problema-de-los-gradientes" class="level3" data-number="3.3.8">
+<h3 data-number="3.3.8" class="anchored" data-anchor-id="el-problema-de-los-gradientes"><span class="header-section-number">3.3.8</span> El problema de los gradientes</h3>
+<p>Volvamos al producto de jacobianos que aparecía en la suma sobre caminos. El gradiente que viaja del paso <span class="math inline">\(t\)</span> al paso <span class="math inline">\(k &lt; t\)</span> contiene el factor</p>
+<p><span class="math display">\[
+\frac{\partial h_t}{\partial h_k} = \prod_{i=k+1}^{t} \frac{\partial h_i}{\partial h_{i-1}} = \prod_{i=k+1}^{t} \operatorname{diag}\!\left(1 - h_i^2\right) W_{hh}.
+\]</span></p>
+<p>Un producto de muchos factores se comporta de forma extrema <span class="citation" data-cites="bengio1994">(<a href="references.html#ref-bengio1994" role="doc-biblioref">Bengio et&nbsp;al. 1994</a>)</span>:</p>
+<ul>
+<li>Si las normas de los factores son menores que 1, el gradiente <strong>se desvanece</strong> exponencialmente y la red solo tiene memoria a corto plazo. El problema se agrava con activaciones saturadas, como la sigmoide, y con valores propios de <span class="math inline">\(W_{hh}\)</span> menores que 1.</li>
+<li>Si son mayores que 1, el gradiente <strong>explota</strong> y el entrenamiento se vuelve inestable. Ocurre con valores propios de <span class="math inline">\(W_{hh}\)</span> mayores que 1 y secuencias largas.</li>
+</ul>
+<p>Existen varios remedios para estos problemas <span class="citation" data-cites="goodfellow2016 zhang2023">(véase <a href="references.html#ref-goodfellow2016" role="doc-biblioref">Goodfellow et&nbsp;al. 2016, sec. 10.1, 10.2</a> y 10.7; <a href="references.html#ref-zhang2023" role="doc-biblioref">Zhang et&nbsp;al. 2023, sec. 9.4</a> a 9.7)</span>:</p>
+<ul>
+<li>Utilizar activaciones <span class="math inline">\(\tanh\)</span> o ReLU con <strong>inicialización ortogonal</strong> de <span class="math inline">\(W_{hh}\)</span>.</li>
+<li>Aplicar el <strong>recorte del gradiente</strong> (<em>gradient clipping</em>) por norma global, que es el remedio para la explosión.</li>
+<li>Sustituir las neuronas simples por <strong>unidades con compuertas</strong> (LSTM y GRU) que controlan el flujo de información, que son el remedio para el desvanecimiento y el objeto de la <a href="#sec-lstm-gru" class="quarto-xref"><span>Sección 3.4</span></a>.</li>
+</ul>
+</section>
+<section id="ejemplo-numérico-de-actualización-de-pesos" class="level3" data-number="3.3.9">
+<h3 data-number="3.3.9" class="anchored" data-anchor-id="ejemplo-numérico-de-actualización-de-pesos"><span class="header-section-number">3.3.9</span> Ejemplo numérico de actualización de pesos</h3>
+<p>Para fijar ideas, vamos a realizar a mano una iteración de BPTT sobre una red mínima.</p>
+<div id="exm-bptt" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 3.2</strong></span> Consideremos una sola neurona recurrente con activación <span class="math inline">\(f = \tanh\)</span>, sin sesgos y con salida <span class="math inline">\(\hat{y}_t = h_t\)</span>: <span class="math display">\[
+h_t = \tanh(W_{xh}\, x_t + W_{hh}\, h_{t-1}).
+\]</span> La secuencia de entrada tiene dos pasos, <span class="math inline">\(x_1 = 1\)</span> y <span class="math inline">\(x_2 = -1\)</span>, y solo hay objetivo en el segundo paso: <span class="math inline">\(y_2 = 0.2\)</span>. Los pesos iniciales son <span class="math inline">\(W_{xh} = 0.5\)</span> y <span class="math inline">\(W_{hh} = 0.1\)</span>, el estado inicial es <span class="math inline">\(h_0 = 0\)</span> y la pérdida es <span class="math inline">\(\mathcal{L} = \tfrac{1}{2}(h_2 - y_2)^2\)</span>.</p>
+</div>
+<p>En el <strong>paso hacia delante</strong> calculamos los estados y la pérdida:</p>
+<ul>
+<li><span class="math inline">\(a_1 = 0.5 \cdot 1 + 0.1 \cdot 0 = 0.5\)</span>, de donde <span class="math inline">\(h_1 = \tanh(0.5) \approx 0.462\)</span>.</li>
+<li><span class="math inline">\(a_2 = 0.5 \cdot (-1) + 0.1 \cdot 0.462 = -0.454\)</span>, de donde <span class="math inline">\(h_2 = \tanh(-0.454) \approx -0.426\)</span>.</li>
+<li>La pérdida es <span class="math inline">\(\mathcal{L} = 0.5 \cdot (-0.426 - 0.2)^2 \approx 0.195\)</span>.</li>
+</ul>
+<p>En el <strong>paso hacia atrás</strong> calculamos primero el error en el último paso y lo propagamos al anterior:</p>
+<ul>
+<li>Error en <span class="math inline">\(t=2\)</span>: <span class="math inline">\(\delta_2 = \dfrac{\partial \mathcal{L}}{\partial a_2} = (h_2 - y_2)(1 - h_2^2) \approx -0.626 \cdot 0.819 \approx -0.512\)</span>.</li>
+<li>Error propagado a <span class="math inline">\(t=1\)</span>: <span class="math inline">\(\delta_1 = \dfrac{\partial \mathcal{L}}{\partial a_1} = \delta_2\, W_{hh}\, (1 - h_1^2) \approx -0.512 \cdot 0.1 \cdot 0.787 \approx -0.040\)</span>.</li>
+</ul>
+<p>Como los pesos se comparten, cada uno suma sus contribuciones en los dos pasos:</p>
+<div id="tbl-bptt-ejemplo" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bptt-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3.3: Gradientes de los pesos en el ejemplo de BPTT.
+</figcaption>
+<div aria-describedby="tbl-bptt-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th><span class="math inline">\(t = 2\)</span></th>
+<th><span class="math inline">\(t = 1\)</span></th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(\dfrac{\partial \mathcal{L}}{\partial W_{xh}} = \sum_t \delta_t\, x_t\)</span></td>
+<td><span class="math inline">\(-0.512 \cdot (-1) = 0.512\)</span></td>
+<td><span class="math inline">\(-0.040 \cdot 1 = -0.040\)</span></td>
+<td><span class="math inline">\(0.472\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\dfrac{\partial \mathcal{L}}{\partial W_{hh}} = \sum_t \delta_t\, h_{t-1}\)</span></td>
+<td><span class="math inline">\(-0.512 \cdot 0.462 = -0.236\)</span></td>
+<td><span class="math inline">\(-0.040 \cdot 0 = 0\)</span></td>
+<td><span class="math inline">\(-0.236\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Finalmente, con una tasa de aprendizaje <span class="math inline">\(\eta = 0.1\)</span>, la <strong>actualización</strong> por descenso del gradiente da</p>
+<p><span class="math display">\[
+W_{xh} \leftarrow 0.5 - 0.1 \cdot 0.472 \approx 0.453, \qquad W_{hh} \leftarrow 0.1 - 0.1 \cdot (-0.236) \approx 0.124.
+\]</span></p>
+<p>Tras la actualización, el peso recurrente <span class="math inline">\(W_{hh}\)</span> aumenta ligeramente: la red da más importancia al paso anterior para corregir el error del segundo paso.</p>
+</section>
+<section id="redes-recurrentes-profundas" class="level3" data-number="3.3.10">
+<h3 data-number="3.3.10" class="anchored" data-anchor-id="redes-recurrentes-profundas"><span class="header-section-number">3.3.10</span> Redes recurrentes profundas</h3>
+<p>Igual que con las redes densas, se pueden apilar varias capas recurrentes para aumentar la capacidad del modelo. La capa <span class="math inline">\(l\)</span> recibe como entrada la secuencia de estados de la capa <span class="math inline">\(l-1\)</span>:</p>
+<p><span class="math display">\[
+h_t^{(l)} = f\left(W^{(l)}_{xh}\, h_t^{(l-1)} + W^{(l)}_{hh}\, h_{t-1}^{(l)} + b^{(l)}\right), \qquad h_t^{(0)} = x_t.
+\]</span></p>
+<p>Para no perder contexto, cada capa debe propagar <strong>toda la secuencia</strong> de estados a la capa superior, es decir, producir una salida en cada paso. Las técnicas de normalización, como LayerNorm o WeightNorm, ayudan a estabilizar el entrenamiento de estas redes profundas.</p>
+</section>
+</section>
+<section id="sec-lstm-gru" class="level2" data-number="3.4">
+<h2 data-number="3.4" class="anchored" data-anchor-id="sec-lstm-gru"><span class="header-section-number">3.4</span> LSTM y GRU</h2>
+<section id="la-idea-de-la-lstm" class="level3" data-number="3.4.1">
+<h3 data-number="3.4.1" class="anchored" data-anchor-id="la-idea-de-la-lstm"><span class="header-section-number">3.4.1</span> La idea de la LSTM</h3>
+<p>La <strong>LSTM</strong> (<em>Long Short-Term Memory</em>), que en español se conoce como <strong>red de memoria a corto y largo plazo</strong>, fue propuesta por <span class="citation" data-cites="hochreiter1997">Hochreiter y Schmidhuber (<a href="references.html#ref-hochreiter1997" role="doc-biblioref">1997</a>)</span> precisamente para resolver el problema del desvanecimiento del gradiente. Su nombre refleja su principal virtud: su estado guarda información a corto plazo, pero puede conservarla durante muchos pasos.</p>
+<p>La LSTM introduce tres ideas:</p>
+<ul>
+<li>Añade una <strong>celda de memoria</strong> <span class="math inline">\(c_t\)</span> que recorre la secuencia como una “cinta transportadora”.</li>
+<li>La celda se actualiza <strong>sumando</strong>, no multiplicando, lo que crea un camino aditivo por el que el gradiente fluye sin desvanecerse.</li>
+<li>Tres <strong>puertas</strong>, con valores entre 0 y 1, deciden qué se olvida, qué se escribe y qué se lee de la memoria.</li>
+</ul>
+</section>
+<section id="las-ecuaciones-de-la-lstm" class="level3" data-number="3.4.2">
+<h3 data-number="3.4.2" class="anchored" data-anchor-id="las-ecuaciones-de-la-lstm"><span class="header-section-number">3.4.2</span> Las ecuaciones de la LSTM</h3>
+<p>Las ecuaciones de una celda LSTM son las siguientes:</p>
+<p><span class="math display">\[
+\begin{aligned}
+f_t &amp;= \sigma(W_f [h_{t-1}, x_t] + b_f) &amp;&amp; \text{puerta de olvido} \\
+i_t &amp;= \sigma(W_i [h_{t-1}, x_t] + b_i) &amp;&amp; \text{puerta de entrada} \\
+\tilde{c}_t &amp;= \tanh(W_c [h_{t-1}, x_t] + b_c) &amp;&amp; \text{candidato} \\
+c_t &amp;= f_t \odot c_{t-1} + i_t \odot \tilde{c}_t &amp;&amp; \text{estado de la celda} \\
+o_t &amp;= \sigma(W_o [h_{t-1}, x_t] + b_o) &amp;&amp; \text{puerta de salida} \\
+h_t &amp;= o_t \odot \tanh(c_t) &amp;&amp; \text{estado oculto}
+\end{aligned}
+\]</span></p>
+<p>donde <span class="math inline">\([h_{t-1}, x_t]\)</span> es la concatenación del estado anterior y la entrada, y <span class="math inline">\(\odot\)</span> el producto elemento a elemento. La <a href="#fig-neurona-lstm" class="quarto-xref">Figura&nbsp;<span>3.9</span></a> muestra el esquema de la celda; una explicación visual muy recomendable es la de <span class="citation" data-cites="olah2015">Olah (<a href="references.html#ref-olah2015" role="doc-biblioref">2015</a>)</span>.</p>
+<div id="fig-neurona-lstm" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-neurona-lstm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/neurona-lstm.svg" class="img-fluid figure-img" style="width:90.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-neurona-lstm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.9: Esquema de la celda LSTM.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="qué-hace-cada-puerta" class="level3" data-number="3.4.3">
+<h3 data-number="3.4.3" class="anchored" data-anchor-id="qué-hace-cada-puerta"><span class="header-section-number">3.4.3</span> ¿Qué hace cada puerta?</h3>
+<p>Cada una de las puertas responde a una pregunta concreta sobre la memoria.</p>
+<div id="tbl-puertas-lstm" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-puertas-lstm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3.4: Función de las puertas de la LSTM.
+</figcaption>
+<div aria-describedby="tbl-puertas-lstm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Puerta</th>
+<th>Pregunta que responde</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Olvido <span class="math inline">\(f_t\)</span></td>
+<td>¿Qué parte de la memoria anterior conservo?</td>
+</tr>
+<tr class="even">
+<td>Entrada <span class="math inline">\(i_t\)</span></td>
+<td>¿Cuánto de la información nueva escribo?</td>
+</tr>
+<tr class="odd">
+<td>Salida <span class="math inline">\(o_t\)</span></td>
+<td>¿Qué parte de la memoria muestro como estado oculto?</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Si <span class="math inline">\(f_t \approx 1\)</span> e <span class="math inline">\(i_t \approx 0\)</span>, la memoria se copia intacta, <span class="math inline">\(c_t \approx c_{t-1}\)</span>. Así es como la LSTM puede recordar durante muchos pasos.</p>
+</section>
+<section id="la-celda-de-memoria-dimensiones-e-inicialización" class="level3" data-number="3.4.4">
+<h3 data-number="3.4.4" class="anchored" data-anchor-id="la-celda-de-memoria-dimensiones-e-inicialización"><span class="header-section-number">3.4.4</span> La celda de memoria: dimensiones e inicialización</h3>
+<p>Con <span class="math inline">\(d\)</span> variables de entrada y <span class="math inline">\(n\)</span> unidades, las dimensiones de los elementos de la celda son las siguientes.</p>
+<div id="tbl-dimensiones-lstm" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dimensiones-lstm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3.5: Dimensiones de los elementos de la LSTM.
+</figcaption>
+<div aria-describedby="tbl-dimensiones-lstm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Elemento</th>
+<th>Dimensión</th>
+<th>Valores</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Celda <span class="math inline">\(c_t\)</span> y estado oculto <span class="math inline">\(h_t\)</span></td>
+<td><span class="math inline">\(n \times 1\)</span></td>
+<td><span class="math inline">\(c_t\)</span> sin límite, <span class="math inline">\(h_t \in (-1, 1)\)</span></td>
+</tr>
+<tr class="even">
+<td>Puertas <span class="math inline">\(f_t\)</span>, <span class="math inline">\(i_t\)</span>, <span class="math inline">\(o_t\)</span></td>
+<td><span class="math inline">\(n \times 1\)</span></td>
+<td><span class="math inline">\((0, 1)\)</span></td>
+</tr>
+<tr class="odd">
+<td>Candidato <span class="math inline">\(\tilde{c}_t\)</span></td>
+<td><span class="math inline">\(n \times 1\)</span></td>
+<td><span class="math inline">\((-1, 1)\)</span></td>
+</tr>
+<tr class="even">
+<td>Pesos <span class="math inline">\(W_f, W_i, W_c, W_o\)</span></td>
+<td><span class="math inline">\(n \times (n + d)\)</span></td>
+<td>se aprenden</td>
+</tr>
+<tr class="odd">
+<td>Sesgos <span class="math inline">\(b_f, b_i, b_c, b_o\)</span></td>
+<td><span class="math inline">\(n \times 1\)</span></td>
+<td>se aprenden</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Hay <strong>una celda por unidad</strong>: la componente <span class="math inline">\(j\)</span> de <span class="math inline">\(c_t\)</span> es la memoria de la unidad <span class="math inline">\(j\)</span>. Al empezar cada secuencia se inicializan <span class="math inline">\(c_0 = 0\)</span> y <span class="math inline">\(h_0 = 0\)</span>; en la BPTT truncada, el estado final de un tramo es el inicial del siguiente. También es habitual inicializar el sesgo de olvido <span class="math inline">\(b_f\)</span> con valores positivos (por ejemplo, 1) para que al principio del entrenamiento la red <strong>recuerde por defecto</strong>.</p>
+</section>
+<section id="actualización-de-la-celda" class="level3" data-number="3.4.5">
+<h3 data-number="3.4.5" class="anchored" data-anchor-id="actualización-de-la-celda"><span class="header-section-number">3.4.5</span> Actualización de la celda</h3>
+<p>El corazón de la LSTM es la ecuación de actualización de la celda,</p>
+<p><span class="math display">\[
+c_t = \underbrace{f_t \odot c_{t-1}}_{\text{lo que se conserva}} + \underbrace{i_t \odot \tilde{c}_t}_{\text{lo que se escribe}}.
+\]</span></p>
+<p>Merece la pena detenerse en ella:</p>
+<ul>
+<li>La actualización es <strong>elemento a elemento</strong>: cada unidad decide por separado qué olvida y qué escribe.</li>
+<li>La puerta de olvido <span class="math inline">\(f_t\)</span> actúa como un <strong>factor de retención</strong>: con <span class="math inline">\(f_t = 1\)</span> la memoria se mantiene y con <span class="math inline">\(f_t = 0\)</span> se borra.</li>
+<li>La puerta de entrada <span class="math inline">\(i_t\)</span> regula <strong>cuánto</strong> se escribe del candidato <span class="math inline">\(\tilde{c}_t\)</span>, que es quien propone <strong>qué</strong> escribir (con signo).</li>
+<li>La celda no pasa por ninguna activación al actualizarse, así que puede acumular información durante muchos pasos.</li>
+<li>El gradiente entre pasos consecutivos es <span class="math inline">\(\partial c_t / \partial c_{t-1} = \operatorname{diag}(f_t)\)</span>, de modo que, si <span class="math inline">\(f_t \approx 1\)</span>, <strong>no se desvanece</strong>.</li>
+</ul>
+</section>
+<section id="relación-entre-la-celda-y-las-puertas" class="level3" data-number="3.4.6">
+<h3 data-number="3.4.6" class="anchored" data-anchor-id="relación-entre-la-celda-y-las-puertas"><span class="header-section-number">3.4.6</span> Relación entre la celda y las puertas</h3>
+<p>La celda y las puertas se influyen mutuamente. Por un lado, <strong>las puertas controlan la celda</strong>: <span class="math inline">\(f_t\)</span> e <span class="math inline">\(i_t\)</span> deciden cómo cambia <span class="math inline">\(c_t\)</span>, y <span class="math inline">\(o_t\)</span> decide cuánto de <span class="math inline">\(\tanh(c_t)\)</span> sale como estado oculto <span class="math inline">\(h_t = o_t \odot \tanh(c_t)\)</span>. Por otro, <strong>la celda influye en las puertas de forma indirecta</strong>, ya que las puertas del paso <span class="math inline">\(t+1\)</span> dependen de <span class="math inline">\([h_t, x_{t+1}]\)</span> y <span class="math inline">\(h_t\)</span> es una versión filtrada de <span class="math inline">\(c_t\)</span>. En particular, con <span class="math inline">\(o_t \approx 0\)</span> la unidad <strong>guarda</strong> información en <span class="math inline">\(c_t\)</span> sin mostrarla, ni a la salida ni a las puertas del paso siguiente.</p>
+<p>Existe una variante de la LSTM con <strong>mirillas</strong> (<em>peephole</em>) <span class="citation" data-cites="gers2000">(<a href="references.html#ref-gers2000" role="doc-biblioref">Gers y Schmidhuber 2000</a>)</span> en la que las puertas reciben también la celda directamente, por ejemplo <span class="math inline">\(f_t = \sigma(W_f [h_{t-1}, x_t] + p_f \odot c_{t-1} + b_f)\)</span>.</p>
+</section>
+<section id="ejemplo-una-lstm-con-una-sola-unidad" class="level3" data-number="3.4.7">
+<h3 data-number="3.4.7" class="anchored" data-anchor-id="ejemplo-una-lstm-con-una-sola-unidad"><span class="header-section-number">3.4.7</span> Ejemplo: una LSTM con una sola unidad</h3>
+<p>Veamos cómo funcionan las puertas en un ejemplo sencillo.</p>
+<div id="exm-lstm" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 3.3</strong></span> Consideremos una LSTM con una sola unidad (<span class="math inline">\(n = d = 1\)</span>) que debe <strong>recordar</strong> un <span class="math inline">\(1\)</span> en la entrada hasta que llegue un <span class="math inline">\(-1\)</span>. Para simplificar, supondremos que las puertas solo dependen de <span class="math inline">\(x_t\)</span> (es decir, que los pesos de <span class="math inline">\(h_{t-1}\)</span> son nulos): <span class="math display">\[
+f_t = \sigma(6x_t + 3), \qquad i_t = \sigma(4x_t - 2), \qquad \tilde{c}_t = \tanh(2x_t), \qquad o_t = \sigma(2).
+\]</span> La puerta de salida es constante, <span class="math inline">\(o_t = \sigma(2) = 0.881\)</span> en todos los pasos.</p>
+</div>
+<p>La siguiente tabla recoge la evolución de la celda para la secuencia de entrada <span class="math inline">\(1, 0, 0, -1, 0\)</span>.</p>
+<div id="tbl-lstm-ejemplo" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-lstm-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3.6: Evolución de una LSTM con una sola unidad.
+</figcaption>
+<div aria-describedby="tbl-lstm-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><span class="math inline">\(t\)</span></th>
+<th><span class="math inline">\(x_t\)</span></th>
+<th><span class="math inline">\(f_t\)</span></th>
+<th><span class="math inline">\(i_t\)</span></th>
+<th><span class="math inline">\(\tilde{c}_t\)</span></th>
+<th><span class="math inline">\(c_t = f_t c_{t-1} + i_t \tilde{c}_t\)</span></th>
+<th><span class="math inline">\(h_t = o_t \tanh(c_t)\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td><span class="math inline">\(0\)</span></td>
+<td><span class="math inline">\(0\)</span></td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td><span class="math inline">\(1\)</span></td>
+<td><span class="math inline">\(1.000\)</span></td>
+<td><span class="math inline">\(0.881\)</span></td>
+<td><span class="math inline">\(0.964\)</span></td>
+<td><span class="math inline">\(0 + 0.881 \cdot 0.964 = 0.849\)</span></td>
+<td><span class="math inline">\(0.608\)</span></td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td><span class="math inline">\(0\)</span></td>
+<td><span class="math inline">\(0.953\)</span></td>
+<td><span class="math inline">\(0.119\)</span></td>
+<td><span class="math inline">\(0\)</span></td>
+<td><span class="math inline">\(0.953 \cdot 0.849 = 0.809\)</span></td>
+<td><span class="math inline">\(0.589\)</span></td>
+</tr>
+<tr class="even">
+<td>3</td>
+<td><span class="math inline">\(0\)</span></td>
+<td><span class="math inline">\(0.953\)</span></td>
+<td><span class="math inline">\(0.119\)</span></td>
+<td><span class="math inline">\(0\)</span></td>
+<td><span class="math inline">\(0.953 \cdot 0.809 = 0.770\)</span></td>
+<td><span class="math inline">\(0.570\)</span></td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td><span class="math inline">\(-1\)</span></td>
+<td><span class="math inline">\(0.047\)</span></td>
+<td><span class="math inline">\(0.002\)</span></td>
+<td><span class="math inline">\(-0.964\)</span></td>
+<td><span class="math inline">\(0.047 \cdot 0.770 - 0.002 \cdot 0.964 = 0.034\)</span></td>
+<td><span class="math inline">\(0.030\)</span></td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td><span class="math inline">\(0\)</span></td>
+<td><span class="math inline">\(0.953\)</span></td>
+<td><span class="math inline">\(0.119\)</span></td>
+<td><span class="math inline">\(0\)</span></td>
+<td><span class="math inline">\(0.953 \cdot 0.034 = 0.033\)</span></td>
+<td><span class="math inline">\(0.029\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>La <a href="#fig-lstm-ejemplo" class="quarto-xref">Figura&nbsp;<span>3.10</span></a> representa gráficamente esta evolución. En <span class="math inline">\(t = 1\)</span> la puerta de entrada se abre y la celda <strong>escribe</strong> el <span class="math inline">\(1\)</span>. En los pasos <span class="math inline">\(t = 2\)</span> y <span class="math inline">\(t = 3\)</span> se tiene <span class="math inline">\(f_t \approx 0.95\)</span> e <span class="math inline">\(i_t \approx 0.1\)</span>, de modo que la celda <strong>conserva</strong> la memoria con una ligera pérdida. En <span class="math inline">\(t = 4\)</span> el <span class="math inline">\(-1\)</span> cierra la puerta de olvido y la memoria se <strong>borra</strong>. A lo largo de todo el proceso, el estado oculto <span class="math inline">\(h_t\)</span> sigue a la celda <span class="math inline">\(c_t\)</span>, escalado por <span class="math inline">\(o_t\)</span>.</p>
+<div id="fig-lstm-ejemplo" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-lstm-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/lstm-ejemplo.svg" class="img-fluid figure-img" style="width:80.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-lstm-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.10: Evolución de la memoria en la LSTM del ejemplo.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="la-gru" class="level3" data-number="3.4.8">
+<h3 data-number="3.4.8" class="anchored" data-anchor-id="la-gru"><span class="header-section-number">3.4.8</span> La GRU</h3>
+<p>La <strong>GRU</strong> (<em>Gated Recurrent Unit</em>), en español <strong>unidad recurrente con compuertas</strong>, fue propuesta por <span class="citation" data-cites="cho2014">Cho et&nbsp;al. (<a href="references.html#ref-cho2014" role="doc-biblioref">2014</a>)</span> como una simplificación de la LSTM. Tiene solo <strong>dos puertas</strong> y no tiene una celda de memoria separada del estado oculto. Sus ecuaciones son:</p>
+<p><span class="math display">\[
+\begin{aligned}
+z_t &amp;= \sigma(W_z [h_{t-1}, x_t] + b_z) &amp;&amp; \text{puerta de actualización} \\
+r_t &amp;= \sigma(W_r [h_{t-1}, x_t] + b_r) &amp;&amp; \text{puerta de reinicio} \\
+\tilde{h}_t &amp;= \tanh(W_h [r_t \odot h_{t-1}, x_t] + b_h) &amp;&amp; \text{candidato} \\
+h_t &amp;= (1 - z_t) \odot h_{t-1} + z_t \odot \tilde{h}_t &amp;&amp; \text{estado oculto}
+\end{aligned}
+\]</span></p>
+<p>La <a href="#fig-neurona-gru" class="quarto-xref">Figura&nbsp;<span>3.11</span></a> muestra el esquema de la celda.</p>
+<div id="fig-neurona-gru" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-neurona-gru-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/neurona-gru.svg" class="img-fluid figure-img" style="width:80.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-neurona-gru-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.11: Esquema de la celda GRU.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="qué-hace-cada-puerta-de-la-gru" class="level3" data-number="3.4.9">
+<h3 data-number="3.4.9" class="anchored" data-anchor-id="qué-hace-cada-puerta-de-la-gru"><span class="header-section-number">3.4.9</span> ¿Qué hace cada puerta de la GRU?</h3>
+<div id="tbl-puertas-gru" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-puertas-gru-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3.7: Función de las puertas de la GRU.
+</figcaption>
+<div aria-describedby="tbl-puertas-gru-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Puerta</th>
+<th>Pregunta que responde</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Actualización <span class="math inline">\(z_t\)</span></td>
+<td>¿Cuánto del estado cambio por el candidato?</td>
+</tr>
+<tr class="even">
+<td>Reinicio <span class="math inline">\(r_t\)</span></td>
+<td>¿Cuánto del estado anterior uso para calcular el candidato?</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>La ecuación de actualización <span class="math inline">\(h_t = (1 - z_t) \odot h_{t-1} + z_t \odot \tilde{h}_t\)</span> es una <strong>media ponderada</strong> entre el estado anterior y el candidato. Cuando <span class="math inline">\(z_t \approx 0\)</span> se <strong>conserva</strong> el estado, <span class="math inline">\(h_t \approx h_{t-1}\)</span>, y cuando <span class="math inline">\(z_t \approx 1\)</span> se <strong>sustituye</strong> por el candidato, <span class="math inline">\(h_t \approx \tilde{h}_t\)</span>. La puerta de reinicio actúa sobre el cálculo del candidato: con <span class="math inline">\(r_t \approx 0\)</span> el candidato <strong>ignora el pasado</strong> y depende solo de <span class="math inline">\(x_t\)</span>, mientras que con <span class="math inline">\(r_t \approx 1\)</span> se calcula como en una red recurrente simple.</p>
+</section>
+<section id="la-gru-frente-a-la-lstm" class="level3" data-number="3.4.10">
+<h3 data-number="3.4.10" class="anchored" data-anchor-id="la-gru-frente-a-la-lstm"><span class="header-section-number">3.4.10</span> La GRU frente a la LSTM</h3>
+<p>La comparación entre ambas arquitecturas ayuda a entender mejor las dos:</p>
+<ul>
+<li>En la GRU una sola puerta, <span class="math inline">\(z_t\)</span>, hace el trabajo de las puertas de olvido y de entrada de la LSTM: <span class="math inline">\(1 - z_t\)</span> hace el papel de <span class="math inline">\(f_t\)</span> y <span class="math inline">\(z_t\)</span> el de <span class="math inline">\(i_t\)</span>. Lo que se escribe es exactamente lo que se olvida.</li>
+<li>No hay celda separada ni puerta de salida: el estado <span class="math inline">\(h_t\)</span> es a la vez la <strong>memoria</strong> y la <strong>salida</strong>.</li>
+<li>Las dimensiones son análogas: <span class="math inline">\(z_t\)</span>, <span class="math inline">\(r_t\)</span>, <span class="math inline">\(\tilde{h}_t\)</span> y <span class="math inline">\(h_t\)</span> son vectores <span class="math inline">\(n \times 1\)</span> y los pesos <span class="math inline">\(W_z\)</span>, <span class="math inline">\(W_r\)</span> y <span class="math inline">\(W_h\)</span> son matrices <span class="math inline">\(n \times (n + d)\)</span>.</li>
+<li>Como en la LSTM, la derivada <span class="math inline">\(\partial h_t / \partial h_{t-1}\)</span> contiene el término <span class="math inline">\(\operatorname{diag}(1 - z_t)\)</span>, de modo que, si <span class="math inline">\(z_t \approx 0\)</span>, el gradiente <strong>no se desvanece</strong>.</li>
+</ul>
+</section>
+<section id="ejemplo-una-gru-con-una-sola-unidad" class="level3" data-number="3.4.11">
+<h3 data-number="3.4.11" class="anchored" data-anchor-id="ejemplo-una-gru-con-una-sola-unidad"><span class="header-section-number">3.4.11</span> Ejemplo: una GRU con una sola unidad</h3>
+<div id="exm-gru" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 3.4</strong></span> Consideremos una GRU con una sola unidad que debe <strong>guardar</strong> un valor <span class="math inline">\(v_t\)</span> cuando llega una señal de escritura <span class="math inline">\(e_t = 1\)</span>, y mantenerlo mientras <span class="math inline">\(e_t = 0\)</span>. La entrada es el vector <span class="math inline">\(x_t = (v_t, e_t)\)</span> y las ecuaciones son <span class="math display">\[
+z_t = \sigma(6e_t - 3), \qquad r_t = \sigma(3 - 6e_t), \qquad \tilde{h}_t = \tanh(2v_t + r_t\, h_{t-1}).
+\]</span></p>
+</div>
+<p>La siguiente tabla recoge la evolución del estado para una secuencia en la que se escribe un <span class="math inline">\(1\)</span> en <span class="math inline">\(t = 1\)</span> y un <span class="math inline">\(-1\)</span> en <span class="math inline">\(t = 4\)</span>.</p>
+<div id="tbl-gru-ejemplo" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-gru-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3.8: Evolución de una GRU con una sola unidad.
+</figcaption>
+<div aria-describedby="tbl-gru-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><span class="math inline">\(t\)</span></th>
+<th><span class="math inline">\((v_t, e_t)\)</span></th>
+<th><span class="math inline">\(z_t\)</span></th>
+<th><span class="math inline">\(r_t\)</span></th>
+<th><span class="math inline">\(\tilde{h}_t\)</span></th>
+<th><span class="math inline">\(h_t = (1 - z_t)\, h_{t-1} + z_t\, \tilde{h}_t\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td><span class="math inline">\(0\)</span></td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td><span class="math inline">\((1, 1)\)</span></td>
+<td><span class="math inline">\(0.953\)</span></td>
+<td><span class="math inline">\(0.047\)</span></td>
+<td><span class="math inline">\(\tanh(2 + 0) = 0.964\)</span></td>
+<td><span class="math inline">\(0.047 \cdot 0 + 0.953 \cdot 0.964 = 0.918\)</span></td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td><span class="math inline">\((0, 0)\)</span></td>
+<td><span class="math inline">\(0.047\)</span></td>
+<td><span class="math inline">\(0.953\)</span></td>
+<td><span class="math inline">\(\tanh(0.875) = 0.704\)</span></td>
+<td><span class="math inline">\(0.953 \cdot 0.918 + 0.047 \cdot 0.704 = 0.908\)</span></td>
+</tr>
+<tr class="even">
+<td>3</td>
+<td><span class="math inline">\((0, 0)\)</span></td>
+<td><span class="math inline">\(0.047\)</span></td>
+<td><span class="math inline">\(0.953\)</span></td>
+<td><span class="math inline">\(\tanh(0.865) = 0.699\)</span></td>
+<td><span class="math inline">\(0.953 \cdot 0.908 + 0.047 \cdot 0.699 = 0.898\)</span></td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td><span class="math inline">\((-1, 1)\)</span></td>
+<td><span class="math inline">\(0.953\)</span></td>
+<td><span class="math inline">\(0.047\)</span></td>
+<td><span class="math inline">\(\tanh(-1.957) = -0.961\)</span></td>
+<td><span class="math inline">\(0.047 \cdot 0.898 - 0.953 \cdot 0.961 = -0.873\)</span></td>
+</tr>
+<tr class="even">
+<td>5</td>
+<td><span class="math inline">\((0, 0)\)</span></td>
+<td><span class="math inline">\(0.047\)</span></td>
+<td><span class="math inline">\(0.953\)</span></td>
+<td><span class="math inline">\(\tanh(-0.831) = -0.681\)</span></td>
+<td><span class="math inline">\(-0.953 \cdot 0.873 - 0.047 \cdot 0.681 = -0.864\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Como muestra la <a href="#fig-gru-ejemplo" class="quarto-xref">Figura&nbsp;<span>3.12</span></a>, en <span class="math inline">\(t = 1\)</span> se tiene <span class="math inline">\(z_t \approx 1\)</span>, de modo que el estado <strong>se sustituye</strong> por el candidato y guarda el <span class="math inline">\(1\)</span>. En <span class="math inline">\(t = 2\)</span> y <span class="math inline">\(t = 3\)</span>, <span class="math inline">\(z_t \approx 0\)</span> y el estado <strong>se conserva</strong>. En <span class="math inline">\(t = 4\)</span> llega una nueva escritura: <span class="math inline">\(z_t \approx 1\)</span> y <span class="math inline">\(r_t \approx 0\)</span>, así que el candidato <strong>olvida</strong> el valor anterior y el estado pasa a guardar el <span class="math inline">\(-1\)</span>.</p>
+<div id="fig-gru-ejemplo" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-gru-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/09-redes-neuronales-recurrentes/gru-ejemplo.svg" class="img-fluid figure-img" style="width:80.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gru-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3.12: Evolución del estado en la GRU del ejemplo.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="lstm-frente-a-gru" class="level3" data-number="3.4.12">
+<h3 data-number="3.4.12" class="anchored" data-anchor-id="lstm-frente-a-gru"><span class="header-section-number">3.4.12</span> LSTM frente a GRU</h3>
+<p>La siguiente tabla resume las diferencias entre las dos arquitecturas, donde <span class="math inline">\(n\)</span> es el número de unidades ocultas y <span class="math inline">\(d\)</span> el de variables de entrada.</p>
+<div id="tbl-lstm-gru" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-lstm-gru-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;3.9: Comparación entre LSTM y GRU.
+</figcaption>
+<div aria-describedby="tbl-lstm-gru-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>LSTM</th>
+<th>GRU</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Puertas</td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>Memoria</td>
+<td><span class="math inline">\(c_t\)</span> y <span class="math inline">\(h_t\)</span></td>
+<td>solo <span class="math inline">\(h_t\)</span></td>
+</tr>
+<tr class="odd">
+<td>Parámetros</td>
+<td><span class="math inline">\(4\,n(n + d + 1)\)</span></td>
+<td><span class="math inline">\(3\,n(n + d + 1)\)</span></td>
+</tr>
+<tr class="even">
+<td>Coste</td>
+<td>mayor</td>
+<td>~25 % menor</td>
+</tr>
+<tr class="odd">
+<td>Rendimiento</td>
+<td>parecido en la mayoría de problemas</td>
+<td>parecido</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>En la práctica, ninguna de las dos es claramente superior: la GRU es algo más ligera y la LSTM algo más flexible, y conviene probar ambas.</p>
+<div id="exr-parametros-lstm-gru" class="theorem exercise">
+<p><span class="theorem-title"><strong>Ejercicio 3.1</strong></span> ¿Cuántos parámetros tiene una capa LSTM con 32 unidades y 5 variables de entrada? ¿Y una capa GRU con las mismas dimensiones?</p>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Nota</span>Solución
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li>LSTM: <span class="math inline">\(4 \cdot 32 \cdot (32 + 5 + 1) = 4\,864\)</span> parámetros.</li>
+<li>GRU: <span class="math inline">\(3 \cdot 32 \cdot (32 + 5 + 1) = 3\,648\)</span> parámetros.</li>
+</ul>
+<p>Algunas implementaciones de la GRU, como la de Keras, usan dos sesgos por puerta, y en ese caso el número de parámetros es <span class="math inline">\(3 \cdot 32 \cdot (32 + 5 + 2) = 3\,744\)</span>.</p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="uso-de-las-redes-recurrentes" class="level2" data-number="3.5">
+<h2 data-number="3.5" class="anchored" data-anchor-id="uso-de-las-redes-recurrentes"><span class="header-section-number">3.5</span> Uso de las redes recurrentes</h2>
+<p>Conocidas las arquitecturas, terminamos el capítulo con una serie de recomendaciones prácticas para utilizar redes recurrentes con datos reales, en especial con series temporales financieras.</p>
+<section id="arquitecturas" class="level3" data-number="3.5.1">
+<h3 data-number="3.5.1" class="anchored" data-anchor-id="arquitecturas"><span class="header-section-number">3.5.1</span> Arquitecturas</h3>
+<p>Las redes recurrentes admiten muchas variantes según el problema:</p>
+<ul>
+<li><strong>Capas apiladas:</strong> la primera capa devuelve toda la secuencia de estados y la siguiente la procesa.</li>
+<li><strong>Redes bidireccionales:</strong> leen la secuencia en ambos sentidos. Son útiles para clasificar secuencias completas, pero <strong>no para predecir el futuro</strong>, ya que utilizarían información que aún no está disponible.</li>
+<li><strong>Predicción a varios pasos:</strong> puede hacerse de forma <em>recursiva</em>, prediciendo un paso y realimentando la predicción como entrada, lo que acumula errores; o de forma <em>directa</em>, con un modelo (o una salida) distinto para cada horizonte.</li>
+<li>Para texto o secuencias categóricas se usan <strong>representaciones densas</strong> (<em>embeddings</em>) y secuencias de longitud homogénea.</li>
+</ul>
+</section>
+<section id="estabilidad-y-regularización" class="level3" data-number="3.5.2">
+<h3 data-number="3.5.2" class="anchored" data-anchor-id="estabilidad-y-regularización"><span class="header-section-number">3.5.2</span> Estabilidad y regularización</h3>
+<p>Las redes recurrentes son más delicadas de entrenar que las densas. Las siguientes prácticas ayudan a obtener un entrenamiento estable:</p>
+<ul>
+<li><strong>Inicialización</strong> ortogonal en <span class="math inline">\(W_{hh}\)</span> y de tipo Xavier o He en <span class="math inline">\(W_{xh}\)</span>.</li>
+<li><strong>Recorte del gradiente</strong>, limitando su norma <span class="math inline">\(L_2\)</span> o su valor absoluto.</li>
+<li><strong>Dropout</strong> en las entradas y <strong>dropout recurrente</strong> en el estado, con la misma máscara en todos los pasos.</li>
+<li><strong>Regularización <span class="math inline">\(L_2\)</span></strong> y <strong>parada temprana</strong> con un tramo de validación temporal.</li>
+<li>Una <strong>pérdida</strong> adecuada: error cuadrático medio en regresión y entropía cruzada en clasificación.</li>
+<li>Fijar <strong>semillas</strong> y repetir el entrenamiento varias veces, porque los resultados varían de una ejecución a otra.</li>
+</ul>
+</section>
+<section id="diseño-de-ventanas-y-preparación-de-datos" class="level3" data-number="3.5.3">
+<h3 data-number="3.5.3" class="anchored" data-anchor-id="diseño-de-ventanas-y-preparación-de-datos"><span class="header-section-number">3.5.3</span> Diseño de ventanas y preparación de datos</h3>
+<p>La forma de construir las ventanas y preparar los datos tiene tanta influencia en el resultado como la propia arquitectura:</p>
+<ul>
+<li>La <strong>longitud de la ventana</strong> <span class="math inline">\(L\)</span> debe ser suficiente para capturar la estacionalidad o la dependencia de la serie.</li>
+<li>El <strong>paso</strong> (<em>stride</em>) <span class="math inline">\(s\)</span> entre ventanas consecutivas controla el solapamiento: un paso pequeño da más muestras, pero más correlacionadas.</li>
+<li>El <strong>escalado</strong> debe ajustarse <strong>solo</strong> con el tramo de entrenamiento, ya sea por ventana o de forma global, para evitar la deriva numérica y la fuga de información.</li>
+<li>Las <strong>transformaciones</strong> que estabilizan la varianza, como el logaritmo, suelen mejorar el aprendizaje.</li>
+<li>En series largas conviene usar BPTT truncada y validación temporal para controlar la deriva y el sobreajuste.</li>
+</ul>
+</section>
+<section id="validación-temporal" class="level3" data-number="3.5.4">
+<h3 data-number="3.5.4" class="anchored" data-anchor-id="validación-temporal"><span class="header-section-number">3.5.4</span> Validación temporal</h3>
+<p>Al trabajar con series temporales <strong>nunca se barajan las muestras</strong>: el futuro no puede entrenar al pasado. La validación debe respetar el orden temporal, bien con una partición simple en tramos consecutivos, bien con un esquema de <em>walk-forward</em> en el que el modelo se reentrena con un tramo de entrenamiento cada vez mayor y se evalúa en el periodo inmediatamente posterior <span class="citation" data-cites="hyndman2021">(<a href="references.html#ref-hyndman2021" role="doc-biblioref">Hyndman y Athanasopoulos 2021, sec. 5.10</a>)</span>.</p>
+<pre class="text"><code>Partición simple:   [====== entrenamiento ======][== validación ==][== test ==]
+
+Walk-forward:       [=== entrenamiento ===][test]
+                    [===== entrenamiento =====][test]
+                    [======= entrenamiento =======][test]</code></pre>
+<p>Cuando los objetivos se solapan (por ejemplo, si se predice la volatilidad de los próximos 21 días), hay que dejar un <strong>hueco</strong> entre tramos para evitar que la información del test se cuele en el entrenamiento. Y, como siempre, el conjunto de test se usa <strong>una sola vez</strong>, al final.</p>
+</section>
+<section id="errores-típicos-en-finanzas" class="level3" data-number="3.5.5">
+<h3 data-number="3.5.5" class="anchored" data-anchor-id="errores-típicos-en-finanzas"><span class="header-section-number">3.5.5</span> Errores típicos en finanzas</h3>
+<p>En las aplicaciones financieras hay una serie de errores que se repiten con frecuencia y que pueden dar una imagen engañosamente optimista del modelo:</p>
+<ul>
+<li>La <strong>fuga de información del futuro</strong> (<em>look-ahead bias</em>), por ejemplo al escalar con toda la serie o al usar datos que no estaban disponibles en el instante <span class="math inline">\(t\)</span>.</li>
+<li>El <strong>sesgo de supervivencia</strong>, que aparece al usar solo los activos que siguen cotizando hoy.</li>
+<li>El <strong>sobreajuste por búsqueda</strong>, que consiste en probar cientos de modelos y quedarse con el que mejor funciona en el test.</li>
+<li><strong>Ignorar los costes de transacción</strong> al evaluar estrategias de inversión.</li>
+</ul>
+</section>
+<section id="modelos-de-referencia-obligatorios" class="level3" data-number="3.5.6">
+<h3 data-number="3.5.6" class="anchored" data-anchor-id="modelos-de-referencia-obligatorios"><span class="header-section-number">3.5.6</span> Modelos de referencia obligatorios</h3>
+<p>Una red neuronal solo es útil si mejora a modelos más sencillos, por lo que siempre hay que compararla con modelos de referencia como el <strong>paseo aleatorio</strong> (mañana igual que hoy), la <strong>media histórica</strong> o los <strong>modelos econométricos</strong> clásicos: ARIMA para los niveles y GARCH o HAR <span class="citation" data-cites="corsi2009">(<a href="references.html#ref-corsi2009" role="doc-biblioref">Corsi 2009</a>)</span> para la volatilidad.</p>
+<p>En los últimos años el campo ha evolucionado hacia las redes convolucionales temporales (TCN) y los Transformers <span class="citation" data-cites="sezer2020">(<a href="references.html#ref-sezer2020" role="doc-biblioref">Sezer et&nbsp;al. 2020</a>)</span>. Las redes recurrentes siguen siendo, no obstante, una base sólida y fácil de entender, y el punto de partida natural para trabajar con secuencias.</p>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-bengio1994" class="csl-entry" role="listitem">
+Bengio, Yoshua, Patrice Simard, y Paolo Frasconi. 1994. <span>«Learning long-term dependencies with gradient descent is difficult»</span>. <em>IEEE Transactions on Neural Networks</em> 5 (2): 157-66.
+</div>
+<div id="ref-cho2014" class="csl-entry" role="listitem">
+Cho, Kyunghyun, Bart van Merriënboer, Caglar Gulcehre, et&nbsp;al. 2014. <span>«Learning Phrase Representations using <span>RNN</span> Encoder–Decoder for Statistical Machine Translation»</span>. <em>Proceedings of EMNLP 2014</em>.
+</div>
+<div id="ref-corsi2009" class="csl-entry" role="listitem">
+Corsi, Fulvio. 2009. <span>«A Simple Approximate Long-Memory Model of Realized Volatility»</span>. <em>Journal of Financial Econometrics</em> 7 (2): 174-96.
+</div>
+<div id="ref-elman1990" class="csl-entry" role="listitem">
+Elman, Jeffrey L. 1990. <span>«Finding Structure in Time»</span>. <em>Cognitive Science</em> 14 (2): 179-211.
+</div>
+<div id="ref-gers2000" class="csl-entry" role="listitem">
+Gers, Felix A., y Jürgen Schmidhuber. 2000. <span>«Recurrent nets that time and count»</span>. <em>Proceedings of the IEEE-INNS-ENNS International Joint Conference on Neural Networks (IJCNN)</em>.
+</div>
+<div id="ref-goodfellow2016" class="csl-entry" role="listitem">
+Goodfellow, Ian, Yoshua Bengio, y Aaron Courville. 2016. <em>Deep Learning</em>. MIT Press. <a href="https://www.deeplearningbook.org">https://www.deeplearningbook.org</a>.
+</div>
+<div id="ref-hochreiter1997" class="csl-entry" role="listitem">
+Hochreiter, Sepp, y Jürgen Schmidhuber. 1997. <span>«Long Short-Term Memory»</span>. <em>Neural Computation</em> 9 (8): 1735-80.
+</div>
+<div id="ref-hyndman2021" class="csl-entry" role="listitem">
+Hyndman, Rob J., y George Athanasopoulos. 2021. <em>Forecasting: Principles and Practice</em>. 3.ª ed. OTexts. <a href="https://otexts.com/fpp3/">https://otexts.com/fpp3/</a>.
+</div>
+<div id="ref-karpathy2015" class="csl-entry" role="listitem">
+Karpathy, Andrej. 2015. <em>The Unreasonable Effectiveness of Recurrent Neural Networks</em>. <a href="https://karpathy.github.io/2015/05/21/rnn-effectiveness/">https://karpathy.github.io/2015/05/21/rnn-effectiveness/</a>.
+</div>
+<div id="ref-olah2015" class="csl-entry" role="listitem">
+Olah, Christopher. 2015. <em>Understanding LSTM Networks</em>. <a href="https://colah.github.io/posts/2015-08-Understanding-LSTMs/">https://colah.github.io/posts/2015-08-Understanding-LSTMs/</a>.
+</div>
+<div id="ref-sezer2020" class="csl-entry" role="listitem">
+Sezer, Omer Berat, Mehmet Ugur Gudelek, y Ahmet Murat Ozbayoglu. 2020. <span>«Financial time series forecasting with deep learning: A systematic literature review: 2005–2019»</span>. <em>Applied Soft Computing</em> 90: 106181.
+</div>
+<div id="ref-werbos1990" class="csl-entry" role="listitem">
+Werbos, Paul J. 1990. <span>«Backpropagation through time: what it does and how to do it»</span>. <em>Proceedings of the IEEE</em> 78 (10): 1550-60.
+</div>
+<div id="ref-zhang2023" class="csl-entry" role="listitem">
+Zhang, Aston, Zachary C. Lipton, Mu Li, y Alexander J. Smola. 2023. <em>Dive into Deep Learning</em>. Cambridge University Press. <a href="https://d2l.ai">https://d2l.ai</a>.
+</div>
+</div>
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiada");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiada");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./08-redes-neuronales-feed-forward.html" class="pagination-link" aria-label="Redes neuronales alimentadas hacia delante">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Redes neuronales alimentadas hacia delante</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./references.html" class="pagination-link" aria-label="Bibliografía">
+        <span class="nav-page-text">Bibliografía</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/asalber/aprendizaje-automatico-manual/edit/main/09-redes-neuronales-recurrentes.qmd" class="toc-action"><i class="bi bi-github"></i>Editar esta página</a></li><li><a href="https://github.com/asalber/aprendizaje-automatico-manual/issues/new" class="toc-action"><i class="bi empty"></i>Informar de un problema</a></li></ul></div></div></div></footer></body></html>

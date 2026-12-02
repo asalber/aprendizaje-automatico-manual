@@ -1,0 +1,2883 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.9.38">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>2&nbsp; Redes neuronales alimentadas hacia delante – Manual de Aprendizaje Automático</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./09-redes-neuronales-recurrentes.html" rel="next">
+<link href="./01-introduccion.html" rel="prev">
+<link href="./img/logos/favicon.ico" rel="icon">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-33269adcf1721b81efc5ea7fcfe7f0ee.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-5a2acb6f4ed5aeb23a104ba421924b87.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-b050db56f2b97c639b7ebc2cf71c06d7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-5e50218c20039713403b52e69b91eb5d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Sin resultados",
+    "search-matching-documents-text": "documentos encontrados",
+    "search-copy-link-title": "Copiar el enlace en la busqueda",
+    "search-hide-matches-text": "Esconder resultados adicionales",
+    "search-more-match-text": "hay más resultados en este documento",
+    "search-more-matches-text": "más resultados en este documento",
+    "search-clear-button-title": "Borrar",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancelar",
+    "search-submit-button-title": "Enviar",
+    "search-label": "Buscar"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="2&nbsp; Redes neuronales alimentadas hacia delante – Manual de Aprendizaje Automático">
+<meta property="og:description" content="">
+<meta property="og:image" content="img/08-redes-neuronales-feed-forward/neurona-biologica.svg">
+<meta property="og:site_name" content="Manual de Aprendizaje Automático">
+</head>
+
+<body class="nav-sidebar floating quarto-dark"><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+      // Hack to workaround the fact that safari doesn't
+      // properly recolor the scrollbar when toggling (#1455)
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        window.scrollTo(0, 1);
+        setTimeout(() => {
+          window.scrollTo(0, 0);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./08-redes-neuronales-feed-forward.html"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Redes neuronales alimentadas hacia delante</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Alternar barra lateral" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Buscar" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
+      <a href="./index.html" class="sidebar-logo-link">
+      <img src="./img/logos/aprendeconalf.png" alt="" class="sidebar-logo light-content py-0 d-lg-inline d-none">
+      <img src="./img/logos/aprendeconalf.png" alt="" class="sidebar-logo dark-content py-0 d-lg-inline d-none">
+      </a>
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Manual de Aprendizaje Automático</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://aprendeconalf.es" title="" class="quarto-navigation-tool px-1" aria-label=""><i class="bi bi-house-fill"></i></a>
+    <a href="https://github.com/asalber/aprendizaje-automatico-manual" title="Ejecutar el código" class="quarto-navigation-tool px-1" aria-label="Ejecutar el código"><i class="bi bi-github"></i></a>
+    <div class="dropdown">
+      <a href="" title="Descargar" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Descargar"><i class="bi bi-download"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="./manual-aprendizaje-automatico.pdf">
+              <i class="bi bi-file-pdf pe-1"></i>
+            Descargar PDF
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="./manual-aprendizaje-automatico.epub">
+              <i class="bi bi-journal pe-1"></i>
+            Descargar ePub
+            </a>
+          </li>
+      </ul>
+    </div>
+    <a href="https://www.linkedin.com/sharing/share-offsite/?url=|url|" title="LinkedIn" class="quarto-navigation-tool px-1" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+  <a href="" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Alternar modo oscuro"><i class="bi"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Buscar"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Prefacio</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-introduccion.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Introducción al aprendizaje automático</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-redes-neuronales-feed-forward.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Redes neuronales alimentadas hacia delante</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-redes-neuronales-recurrentes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Redes neuronales recurrentes</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Bibliografía</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Indice de contenidos</h2>
+   
+  <ul>
+  <li><a href="#de-la-neurona-biológica-a-la-artificial" id="toc-de-la-neurona-biológica-a-la-artificial" class="nav-link active" data-scroll-target="#de-la-neurona-biológica-a-la-artificial"><span class="header-section-number">2.1</span> De la neurona biológica a la artificial</a>
+  <ul class="collapse">
+  <li><a href="#la-neurona-biológica" id="toc-la-neurona-biológica" class="nav-link" data-scroll-target="#la-neurona-biológica"><span class="header-section-number">2.1.1</span> La neurona biológica</a></li>
+  <li><a href="#breve-historia" id="toc-breve-historia" class="nav-link" data-scroll-target="#breve-historia"><span class="header-section-number">2.1.2</span> Breve historia</a></li>
+  <li><a href="#la-neurona-artificial-el-perceptrón" id="toc-la-neurona-artificial-el-perceptrón" class="nav-link" data-scroll-target="#la-neurona-artificial-el-perceptrón"><span class="header-section-number">2.1.3</span> La neurona artificial: el perceptrón</a></li>
+  <li><a href="#qué-puede-aprender-una-neurona" id="toc-qué-puede-aprender-una-neurona" class="nav-link" data-scroll-target="#qué-puede-aprender-una-neurona"><span class="header-section-number">2.1.4</span> ¿Qué puede aprender una neurona?</a></li>
+  </ul></li>
+  <li><a href="#redes-de-neuronas" id="toc-redes-de-neuronas" class="nav-link" data-scroll-target="#redes-de-neuronas"><span class="header-section-number">2.2</span> Redes de neuronas</a>
+  <ul class="collapse">
+  <li><a href="#las-neuronas-se-organizan-en-capas" id="toc-las-neuronas-se-organizan-en-capas" class="nav-link" data-scroll-target="#las-neuronas-se-organizan-en-capas"><span class="header-section-number">2.2.1</span> Las neuronas se organizan en capas</a></li>
+  <li><a href="#notación" id="toc-notación" class="nav-link" data-scroll-target="#notación"><span class="header-section-number">2.2.2</span> Notación</a></li>
+  <li><a href="#propagación-hacia-delante" id="toc-propagación-hacia-delante" class="nav-link" data-scroll-target="#propagación-hacia-delante"><span class="header-section-number">2.2.3</span> Propagación hacia delante</a></li>
+  <li><a href="#teorema-de-aproximación-universal" id="toc-teorema-de-aproximación-universal" class="nav-link" data-scroll-target="#teorema-de-aproximación-universal"><span class="header-section-number">2.2.4</span> Teorema de aproximación universal</a></li>
+  </ul></li>
+  <li><a href="#tipos-de-redes-funciones-de-activación-y-funciones-de-coste" id="toc-tipos-de-redes-funciones-de-activación-y-funciones-de-coste" class="nav-link" data-scroll-target="#tipos-de-redes-funciones-de-activación-y-funciones-de-coste"><span class="header-section-number">2.3</span> Tipos de redes, funciones de activación y funciones de coste</a>
+  <ul class="collapse">
+  <li><a href="#tipos-de-redes-según-el-problema" id="toc-tipos-de-redes-según-el-problema" class="nav-link" data-scroll-target="#tipos-de-redes-según-el-problema"><span class="header-section-number">2.3.1</span> Tipos de redes según el problema</a></li>
+  <li><a href="#tipos-de-redes-según-la-arquitectura" id="toc-tipos-de-redes-según-la-arquitectura" class="nav-link" data-scroll-target="#tipos-de-redes-según-la-arquitectura"><span class="header-section-number">2.3.2</span> Tipos de redes según la arquitectura</a></li>
+  <li><a href="#funciones-de-activación" id="toc-funciones-de-activación" class="nav-link" data-scroll-target="#funciones-de-activación"><span class="header-section-number">2.3.3</span> Funciones de activación</a></li>
+  <li><a href="#funciones-de-coste-para-regresión" id="toc-funciones-de-coste-para-regresión" class="nav-link" data-scroll-target="#funciones-de-coste-para-regresión"><span class="header-section-number">2.3.4</span> Funciones de coste para regresión</a></li>
+  <li><a href="#funciones-de-coste-para-clasificación" id="toc-funciones-de-coste-para-clasificación" class="nav-link" data-scroll-target="#funciones-de-coste-para-clasificación"><span class="header-section-number">2.3.5</span> Funciones de coste para clasificación</a></li>
+  <li><a href="#salida-y-coste-según-el-problema" id="toc-salida-y-coste-según-el-problema" class="nav-link" data-scroll-target="#salida-y-coste-según-el-problema"><span class="header-section-number">2.3.6</span> Salida y coste según el problema</a></li>
+  </ul></li>
+  <li><a href="#aprendizaje-el-gradiente-descendente" id="toc-aprendizaje-el-gradiente-descendente" class="nav-link" data-scroll-target="#aprendizaje-el-gradiente-descendente"><span class="header-section-number">2.4</span> Aprendizaje: el gradiente descendente</a>
+  <ul class="collapse">
+  <li><a href="#la-idea" id="toc-la-idea" class="nav-link" data-scroll-target="#la-idea"><span class="header-section-number">2.4.1</span> La idea</a></li>
+  <li><a href="#el-algoritmo" id="toc-el-algoritmo" class="nav-link" data-scroll-target="#el-algoritmo"><span class="header-section-number">2.4.2</span> El algoritmo</a></li>
+  <li><a href="#ejemplo-aprender-el-and-con-una-neurona" id="toc-ejemplo-aprender-el-and-con-una-neurona" class="nav-link" data-scroll-target="#ejemplo-aprender-el-and-con-una-neurona"><span class="header-section-number">2.4.3</span> Ejemplo: aprender el AND con una neurona</a></li>
+  <li><a href="#la-tasa-de-aprendizaje" id="toc-la-tasa-de-aprendizaje" class="nav-link" data-scroll-target="#la-tasa-de-aprendizaje"><span class="header-section-number">2.4.4</span> La tasa de aprendizaje</a></li>
+  </ul></li>
+  <li><a href="#retropropagación" id="toc-retropropagación" class="nav-link" data-scroll-target="#retropropagación"><span class="header-section-number">2.5</span> Retropropagación</a>
+  <ul class="collapse">
+  <li><a href="#por-qué-hace-falta-una-capa-oculta-el-xor" id="toc-por-qué-hace-falta-una-capa-oculta-el-xor" class="nav-link" data-scroll-target="#por-qué-hace-falta-una-capa-oculta-el-xor"><span class="header-section-number">2.5.1</span> Por qué hace falta una capa oculta: el XOR</a></li>
+  <li><a href="#una-red-221" id="toc-una-red-221" class="nav-link" data-scroll-target="#una-red-221"><span class="header-section-number">2.5.2</span> Una red 2–2–1</a></li>
+  <li><a href="#regla-de-la-cadena-en-la-capa-de-salida" id="toc-regla-de-la-cadena-en-la-capa-de-salida" class="nav-link" data-scroll-target="#regla-de-la-cadena-en-la-capa-de-salida"><span class="header-section-number">2.5.3</span> Regla de la cadena en la capa de salida</a></li>
+  <li><a href="#regla-de-la-cadena-en-la-capa-oculta" id="toc-regla-de-la-cadena-en-la-capa-oculta" class="nav-link" data-scroll-target="#regla-de-la-cadena-en-la-capa-oculta"><span class="header-section-number">2.5.4</span> Regla de la cadena en la capa oculta</a></li>
+  <li><a href="#el-algoritmo-de-retropropagación" id="toc-el-algoritmo-de-retropropagación" class="nav-link" data-scroll-target="#el-algoritmo-de-retropropagación"><span class="header-section-number">2.5.5</span> El algoritmo de retropropagación</a></li>
+  <li><a href="#ejemplo-numérico" id="toc-ejemplo-numérico" class="nav-link" data-scroll-target="#ejemplo-numérico"><span class="header-section-number">2.5.6</span> Ejemplo numérico</a></li>
+  <li><a href="#retropropagación-en-general" id="toc-retropropagación-en-general" class="nav-link" data-scroll-target="#retropropagación-en-general"><span class="header-section-number">2.5.7</span> Retropropagación en general</a></li>
+  </ul></li>
+  <li><a href="#sec-entrenamiento-practica" id="toc-sec-entrenamiento-practica" class="nav-link" data-scroll-target="#sec-entrenamiento-practica"><span class="header-section-number">2.6</span> Entrenamiento en la práctica</a>
+  <ul class="collapse">
+  <li><a href="#formas-de-actualizar-los-pesos" id="toc-formas-de-actualizar-los-pesos" class="nav-link" data-scroll-target="#formas-de-actualizar-los-pesos"><span class="header-section-number">2.6.1</span> Formas de actualizar los pesos</a></li>
+  <li><a href="#cuántas-épocas" id="toc-cuántas-épocas" class="nav-link" data-scroll-target="#cuántas-épocas"><span class="header-section-number">2.6.2</span> ¿Cuántas épocas?</a></li>
+  <li><a href="#momentum" id="toc-momentum" class="nav-link" data-scroll-target="#momentum"><span class="header-section-number">2.6.3</span> Momentum</a></li>
+  <li><a href="#rmsprop" id="toc-rmsprop" class="nav-link" data-scroll-target="#rmsprop"><span class="header-section-number">2.6.4</span> RMSProp</a></li>
+  <li><a href="#adam" id="toc-adam" class="nav-link" data-scroll-target="#adam"><span class="header-section-number">2.6.5</span> Adam</a></li>
+  <li><a href="#comparación-de-trayectorias" id="toc-comparación-de-trayectorias" class="nav-link" data-scroll-target="#comparación-de-trayectorias"><span class="header-section-number">2.6.6</span> Comparación de trayectorias</a></li>
+  <li><a href="#programar-la-tasa-de-aprendizaje" id="toc-programar-la-tasa-de-aprendizaje" class="nav-link" data-scroll-target="#programar-la-tasa-de-aprendizaje"><span class="header-section-number">2.6.7</span> Programar la tasa de aprendizaje</a></li>
+  <li><a href="#el-sobreajuste" id="toc-el-sobreajuste" class="nav-link" data-scroll-target="#el-sobreajuste"><span class="header-section-number">2.6.8</span> El sobreajuste</a></li>
+  <li><a href="#técnicas-para-evitar-el-sobreajuste" id="toc-técnicas-para-evitar-el-sobreajuste" class="nav-link" data-scroll-target="#técnicas-para-evitar-el-sobreajuste"><span class="header-section-number">2.6.9</span> Técnicas para evitar el sobreajuste</a></li>
+  <li><a href="#dropout" id="toc-dropout" class="nav-link" data-scroll-target="#dropout"><span class="header-section-number">2.6.10</span> Dropout</a></li>
+  </ul></li>
+  <li><a href="#diferenciación-automática" id="toc-diferenciación-automática" class="nav-link" data-scroll-target="#diferenciación-automática"><span class="header-section-number">2.7</span> Diferenciación automática</a>
+  <ul class="collapse">
+  <li><a href="#cómo-calcula-el-ordenador-las-derivadas" id="toc-cómo-calcula-el-ordenador-las-derivadas" class="nav-link" data-scroll-target="#cómo-calcula-el-ordenador-las-derivadas"><span class="header-section-number">2.7.1</span> ¿Cómo calcula el ordenador las derivadas?</a></li>
+  <li><a href="#el-grafo-computacional" id="toc-el-grafo-computacional" class="nav-link" data-scroll-target="#el-grafo-computacional"><span class="header-section-number">2.7.2</span> El grafo computacional</a></li>
+  <li><a href="#modo-hacia-delante" id="toc-modo-hacia-delante" class="nav-link" data-scroll-target="#modo-hacia-delante"><span class="header-section-number">2.7.3</span> Modo hacia delante</a></li>
+  <li><a href="#modo-inverso" id="toc-modo-inverso" class="nav-link" data-scroll-target="#modo-inverso"><span class="header-section-number">2.7.4</span> Modo inverso</a></li>
+  <li><a href="#modo-hacia-delante-frente-a-modo-inverso" id="toc-modo-hacia-delante-frente-a-modo-inverso" class="nav-link" data-scroll-target="#modo-hacia-delante-frente-a-modo-inverso"><span class="header-section-number">2.7.5</span> Modo hacia delante frente a modo inverso</a></li>
+  </ul></li>
+  <li><a href="#resumen" id="toc-resumen" class="nav-link" data-scroll-target="#resumen"><span class="header-section-number">2.8</span> Resumen</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/asalber/aprendizaje-automatico-manual/edit/main/08-redes-neuronales-feed-forward.qmd" class="toc-action"><i class="bi bi-github"></i>Editar esta página</a></li><li><a href="https://github.com/asalber/aprendizaje-automatico-manual/issues/new" class="toc-action"><i class="bi empty"></i>Informar de un problema</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span id="sec-redes-feed-forward" class="quarto-section-identifier"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Redes neuronales alimentadas hacia delante</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Las redes neuronales artificiales son hoy la herramienta central del aprendizaje automático. En este capítulo construimos sus fundamentos paso a paso: partimos de la neurona biológica que las inspiró, definimos la neurona artificial y vemos cómo, organizando muchas neuronas en capas, se obtienen modelos capaces de aproximar cualquier función. Después estudiamos cómo aprenden estas redes, con el gradiente descendente y el algoritmo de retropropagación, y repasamos las técnicas que se usan en la práctica para entrenarlas bien. Terminamos con la diferenciación automática, la idea que permite a las bibliotecas modernas calcular gradientes de forma exacta y eficiente.</p>
+<section id="de-la-neurona-biológica-a-la-artificial" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="de-la-neurona-biológica-a-la-artificial"><span class="header-section-number">2.1</span> De la neurona biológica a la artificial</h2>
+<section id="la-neurona-biológica" class="level3" data-number="2.1.1">
+<h3 data-number="2.1.1" class="anchored" data-anchor-id="la-neurona-biológica"><span class="header-section-number">2.1.1</span> La neurona biológica</h3>
+<p>Las redes neuronales artificiales toman su nombre, y su idea de partida, de las neuronas del sistema nervioso. Una neurona biológica tiene tres partes principales (<a href="#fig-neurona-biologica" class="quarto-xref">Figura&nbsp;<span>2.1</span></a>):</p>
+<ul>
+<li>Las <strong>dendritas</strong>, que reciben señales químicas procedentes de otras neuronas.</li>
+<li>El <strong>soma</strong> o cuerpo celular, que suma (integra) las señales recibidas.</li>
+<li>El <strong>axón</strong>, por el que, si la suma supera un cierto <strong>umbral</strong>, la neurona dispara un impulso eléctrico (el potencial de acción) que viaja hasta sus terminales.</li>
+</ul>
+<div id="fig-neurona-biologica" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-neurona-biologica-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/neurona-biologica.svg" class="img-fluid figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-neurona-biologica-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.1: Esquema de una neurona biológica.
+</figcaption>
+</figure>
+</div>
+<p>Las neuronas se comunican entre sí a través de la <strong>sinapsis</strong>, el pequeño hueco que separa los terminales del axón de una neurona de las dendritas de la siguiente. En ella, los terminales liberan unas sustancias llamadas <strong>neurotransmisores</strong>. Una sinapsis puede ser <strong>excitadora</strong>, si facilita el disparo de la neurona receptora, o <strong>inhibidora</strong>, si lo dificulta, y además tiene una <strong>intensidad</strong> variable. El disparo, en cambio, es <strong>todo o nada</strong>: la neurona dispara o no dispara.</p>
+<p>El cerebro humano tiene unos <strong>86 000 millones</strong> de neuronas, cada una conectada con miles de otras. En este contexto, <strong>aprender</strong> consiste en modificar la intensidad de las sinapsis, una propiedad que se conoce como <em>plasticidad sináptica</em>. La regla de Hebb (1949) lo resume con una frase célebre: <em>las neuronas que se activan juntas refuerzan su conexión</em>.</p>
+<p>La neurona artificial traslada estos elementos a un modelo matemático, tal y como resume la siguiente tabla.</p>
+<div id="tbl-neurona-biologica-artificial" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-neurona-biologica-artificial-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.1: Correspondencia entre la neurona biológica y la artificial.
+</figcaption>
+<div aria-describedby="tbl-neurona-biologica-artificial-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Neurona biológica</th>
+<th>Neurona artificial</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Señal en una dendrita</td>
+<td>Entrada <span class="math inline">\(x_i\)</span></td>
+</tr>
+<tr class="even">
+<td>Intensidad de la sinapsis (excitadora o inhibidora)</td>
+<td>Peso <span class="math inline">\(w_i\)</span> (positivo o negativo)</td>
+</tr>
+<tr class="odd">
+<td>Integración en el soma</td>
+<td>Suma ponderada <span class="math inline">\(z\)</span></td>
+</tr>
+<tr class="even">
+<td>Umbral de disparo</td>
+<td>Sesgo <span class="math inline">\(b\)</span> y función de activación <span class="math inline">\(f\)</span></td>
+</tr>
+<tr class="odd">
+<td>Impulso por el axón</td>
+<td>Salida <span class="math inline">\(\hat{y}\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="breve-historia" class="level3" data-number="2.1.2">
+<h3 data-number="2.1.2" class="anchored" data-anchor-id="breve-historia"><span class="header-section-number">2.1.2</span> Breve historia</h3>
+<p>La historia de las redes neuronales ha pasado por épocas de entusiasmo y de desencanto. La siguiente tabla recoge los hitos principales, muchos de los cuales aparecerán a lo largo de este capítulo y del siguiente.</p>
+<div id="tbl-historia" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-historia-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.2: Hitos en la historia de las redes neuronales.
+</figcaption>
+<div aria-describedby="tbl-historia-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Año</th>
+<th>Hito</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1943</td>
+<td>McCulloch y Pitts <span class="citation" data-cites="mcculloch1943">(<a href="references.html#ref-mcculloch1943" role="doc-biblioref">McCulloch y Pitts 1943</a>)</span>: primer modelo matemático de neurona</td>
+</tr>
+<tr class="even">
+<td>1958</td>
+<td>Rosenblatt <span class="citation" data-cites="rosenblatt1958">(<a href="references.html#ref-rosenblatt1958" role="doc-biblioref">Rosenblatt 1958</a>)</span>: el <strong>perceptrón</strong>, que aprende de ejemplos</td>
+</tr>
+<tr class="odd">
+<td>1969</td>
+<td>Minsky y Papert: un perceptrón no aprende el <strong>XOR</strong></td>
+</tr>
+<tr class="even">
+<td>1986</td>
+<td>Rumelhart, Hinton y Williams: <strong>retropropagación</strong></td>
+</tr>
+<tr class="odd">
+<td>1989</td>
+<td>LeCun: redes convolucionales</td>
+</tr>
+<tr class="even">
+<td>1997</td>
+<td>Hochreiter y Schmidhuber: la <strong>LSTM</strong></td>
+</tr>
+<tr class="odd">
+<td>2012</td>
+<td>AlexNet: comienza el auge del <em>deep learning</em></td>
+</tr>
+<tr class="even">
+<td>2017</td>
+<td>Vaswani et al.: el <strong>Transformer</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="la-neurona-artificial-el-perceptrón" class="level3" data-number="2.1.3">
+<h3 data-number="2.1.3" class="anchored" data-anchor-id="la-neurona-artificial-el-perceptrón"><span class="header-section-number">2.1.3</span> La neurona artificial: el perceptrón</h3>
+<p>El modelo más sencillo de neurona artificial es el perceptrón.</p>
+<div id="def-perceptron" class="theorem definition">
+<p><span class="theorem-title"><strong>Definición 2.1 (Perceptrón)</strong></span> Un <em>perceptrón</em> es una neurona artificial que calcula una suma ponderada de sus entradas y le aplica una función de activación: <span class="math display">\[
+z = \sum_{i=1}^{n} w_i x_i + b = \mathbf{w}^\top \mathbf{x} + b,
+\qquad
+\hat{y} = f(z)
+\]</span></p>
+</div>
+<p>En esta definición, <span class="math inline">\(x_1, \dots, x_n\)</span> son las <strong>entradas</strong> de la neurona y <span class="math inline">\(w_1, \dots, w_n\)</span> sus <strong>pesos</strong>. El término <span class="math inline">\(b\)</span> es el <strong>sesgo</strong> (<em>bias</em>), que equivale a un peso <span class="math inline">\(w_0\)</span> asociado a una entrada constante igual a <span class="math inline">\(1\)</span>. La cantidad <span class="math inline">\(z\)</span> se denomina <strong>preactivación</strong> o suma ponderada, <span class="math inline">\(f\)</span> es la <strong>función de activación</strong> y <span class="math inline">\(\hat{y}\)</span> es la <strong>salida</strong> de la neurona, es decir, su predicción, que compararemos con el valor real <span class="math inline">\(y\)</span>. La <a href="#fig-perceptron" class="quarto-xref">Figura&nbsp;<span>2.2</span></a> muestra el esquema de un perceptrón.</p>
+<div id="fig-perceptron" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-perceptron-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/perceptron.svg" class="img-fluid figure-img" style="width:80.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-perceptron-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.2: Esquema del perceptrón.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="qué-puede-aprender-una-neurona" class="level3" data-number="2.1.4">
+<h3 data-number="2.1.4" class="anchored" data-anchor-id="qué-puede-aprender-una-neurona"><span class="header-section-number">2.1.4</span> ¿Qué puede aprender una neurona?</h3>
+<p>Si la neurona clasifica según el signo de <span class="math inline">\(z\)</span>, la frontera de decisión entre las dos clases es el conjunto de puntos donde <span class="math inline">\(\mathbf{w}^\top\mathbf{x} + b = 0\)</span>, que es un <strong>hiperplano</strong> (una recta cuando solo hay dos entradas). En consecuencia, una neurona sola solo puede resolver problemas <strong>linealmente separables</strong>: puede aprender las funciones lógicas AND y OR, pero no el XOR (<a href="#fig-separabilidad" class="quarto-xref">Figura&nbsp;<span>2.3</span></a>).</p>
+<div id="fig-separabilidad" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-separabilidad-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/separabilidad.svg" class="img-fluid figure-img" style="width:75.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-separabilidad-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.3: Problemas linealmente separables (AND y OR) y no separables (XOR).
+</figcaption>
+</figure>
+</div>
+<p>Conviene observar que una neurona aislada no es nada nuevo para quien conozca la estadística clásica: con una función sigmoide a la salida es exactamente una <strong>regresión logística</strong>, y con salida lineal es una <strong>regresión lineal</strong>.</p>
+</section>
+</section>
+<section id="redes-de-neuronas" class="level2" data-number="2.2">
+<h2 data-number="2.2" class="anchored" data-anchor-id="redes-de-neuronas"><span class="header-section-number">2.2</span> Redes de neuronas</h2>
+<section id="las-neuronas-se-organizan-en-capas" class="level3" data-number="2.2.1">
+<h3 data-number="2.2.1" class="anchored" data-anchor-id="las-neuronas-se-organizan-en-capas"><span class="header-section-number">2.2.1</span> Las neuronas se organizan en capas</h3>
+<p>La potencia de una red neuronal no procede de cada neurona por separado, sino de su organización en capas:</p>
+<ul>
+<li>La <strong>capa de entrada</strong> recibe los datos y no realiza ningún cálculo.</li>
+<li>Las <strong>capas ocultas</strong> extraen características intermedias a partir de las de la capa anterior.</li>
+<li>La <strong>capa de salida</strong> proporciona la predicción.</li>
+</ul>
+<p>Cuando cada neurona recibe todas las salidas de la capa anterior se dice que la capa está <strong>totalmente conectada</strong> o que es <strong>densa</strong>. La <a href="#fig-red-multicapa" class="quarto-xref">Figura&nbsp;<span>2.4</span></a> muestra una red multicapa de este tipo.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Importante
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>La potencia de cálculo de una sola neurona es muy limitada. La potencia de cálculo del modelo está en la <strong>interconexión de muchas neuronas</strong>.</p>
+</div>
+</div>
+<div id="fig-red-multicapa" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-red-multicapa-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/red-multicapa.svg" class="img-fluid figure-img" style="width:75.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-red-multicapa-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.4: Red neuronal multicapa totalmente conectada.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="notación" class="level3" data-number="2.2.2">
+<h3 data-number="2.2.2" class="anchored" data-anchor-id="notación"><span class="header-section-number">2.2.2</span> Notación</h3>
+<p>Para trabajar con redes de varias capas necesitamos una notación precisa. Consideremos una red con capas <span class="math inline">\(l = 1, \dots, L\)</span>. La siguiente tabla recoge los símbolos que usaremos en el resto del capítulo.</p>
+<div id="tbl-notacion" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-notacion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.3: Notación para redes multicapa.
+</figcaption>
+<div aria-describedby="tbl-notacion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Símbolo</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(\mathbf{x} = (x_1, \dots, x_n)\)</span></td>
+<td>Entradas, <span class="math inline">\(\mathbf{a}^{(0)} = \mathbf{x}\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(w^{(l)}_{ij}\)</span></td>
+<td>Peso de la conexión <strong>de</strong> la neurona <span class="math inline">\(j\)</span> de la capa <span class="math inline">\(l-1\)</span> <strong>a</strong> la neurona <span class="math inline">\(i\)</span> de la capa <span class="math inline">\(l\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(W^{(l)}\)</span>, <span class="math inline">\(\mathbf{b}^{(l)}\)</span></td>
+<td>Matriz de pesos (fila <span class="math inline">\(i\)</span> = pesos que llegan a la neurona <span class="math inline">\(i\)</span>) y vector de sesgos de la capa <span class="math inline">\(l\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\mathbf{z}^{(l)} = W^{(l)}\mathbf{a}^{(l-1)} + \mathbf{b}^{(l)}\)</span></td>
+<td>Preactivaciones de la capa <span class="math inline">\(l\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\mathbf{a}^{(l)} = f^{(l)}(\mathbf{z}^{(l)})\)</span></td>
+<td>Activaciones (salidas) de la capa <span class="math inline">\(l\)</span>; en capas ocultas también <span class="math inline">\(\mathbf{h}^{(l)}\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\hat{\mathbf{y}} = \mathbf{a}^{(L)}\)</span>, <span class="math inline">\(\mathbf{y}\)</span></td>
+<td>Salida de la red y valor real</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\mathcal{L}(\hat{\mathbf{y}}, \mathbf{y})\)</span></td>
+<td>Función de coste (pérdida)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="propagación-hacia-delante" class="level3" data-number="2.2.3">
+<h3 data-number="2.2.3" class="anchored" data-anchor-id="propagación-hacia-delante"><span class="header-section-number">2.2.3</span> Propagación hacia delante</h3>
+<p>Con esta notación, el cálculo que realiza una red alimentada hacia delante no es más que una <strong>composición de funciones</strong>: cada capa toma las activaciones de la anterior, calcula sus preactivaciones y les aplica su función de activación. La salida de la red es</p>
+<p><span class="math display">\[
+\hat{\mathbf{y}} = f^{(L)}\Big(W^{(L)} \cdots f^{(2)}\big(W^{(2)} f^{(1)}(W^{(1)}\mathbf{x} + \mathbf{b}^{(1)}) + \mathbf{b}^{(2)}\big) \cdots + \mathbf{b}^{(L)}\Big).
+\]</span></p>
+<p>Esta expresión deja clara la importancia de las funciones de activación <strong>no lineales</strong>. Si todas fuesen lineales, la composición de capas sería otra función lineal y la red no ganaría nada con la profundidad: equivaldría a una sola capa.</p>
+<p>También permite contar fácilmente el <strong>número de parámetros</strong> del modelo. Una capa densa con <span class="math inline">\(n_{l-1}\)</span> entradas y <span class="math inline">\(n_l\)</span> neuronas tiene una matriz de pesos de tamaño <span class="math inline">\(n_l \times n_{l-1}\)</span> y un vector de <span class="math inline">\(n_l\)</span> sesgos, es decir, <span class="math inline">\(n_l\,(n_{l-1} + 1)\)</span> parámetros.</p>
+<div id="exm-numero-parametros" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 2.1</strong></span> Una red con 5 entradas, dos capas ocultas de 32 y 16 neuronas y una neurona de salida (una red 5–32–16–1) tiene <span class="math display">\[
+32\cdot 6 + 16 \cdot 33 + 1 \cdot 17 = 192 + 528 + 17 = 737
+\]</span> parámetros.</p>
+</div>
+</section>
+<section id="teorema-de-aproximación-universal" class="level3" data-number="2.2.4">
+<h3 data-number="2.2.4" class="anchored" data-anchor-id="teorema-de-aproximación-universal"><span class="header-section-number">2.2.4</span> Teorema de aproximación universal</h3>
+<p>¿Hasta dónde llega la capacidad expresiva de estas redes? El siguiente resultado, demostrado por <span class="citation" data-cites="cybenko1989">Cybenko (<a href="references.html#ref-cybenko1989" role="doc-biblioref">1989</a>)</span> y <span class="citation" data-cites="hornik1991">Hornik (<a href="references.html#ref-hornik1991" role="doc-biblioref">1991</a>)</span>, da una respuesta sorprendente.</p>
+<div id="thm-aproximacion-universal" class="theorem">
+<p><span class="theorem-title"><strong>Teorema 2.1 (Aproximación universal)</strong></span> Una red con <strong>una sola capa oculta</strong> con suficientes neuronas y activación no lineal puede aproximar <strong>cualquier función continua</strong> en un dominio acotado con la precisión que se quiera.</p>
+</div>
+<p>Este teorema hay que leerlo con cuidado. Garantiza que existe una red capaz de aproximar la función, pero no dice <strong>cuántas</strong> neuronas hacen falta (pueden ser muchísimas) ni <strong>cómo encontrar</strong> los pesos adecuados. En la práctica, las redes <strong>profundas</strong>, con varias capas ocultas, consiguen la misma capacidad con muchos menos parámetros <span class="citation" data-cites="goodfellow2016">(véase <a href="references.html#ref-goodfellow2016" role="doc-biblioref">Goodfellow et&nbsp;al. 2016, sec. 6.4</a>)</span>.</p>
+</section>
+</section>
+<section id="tipos-de-redes-funciones-de-activación-y-funciones-de-coste" class="level2" data-number="2.3">
+<h2 data-number="2.3" class="anchored" data-anchor-id="tipos-de-redes-funciones-de-activación-y-funciones-de-coste"><span class="header-section-number">2.3</span> Tipos de redes, funciones de activación y funciones de coste</h2>
+<section id="tipos-de-redes-según-el-problema" class="level3" data-number="2.3.1">
+<h3 data-number="2.3.1" class="anchored" data-anchor-id="tipos-de-redes-según-el-problema"><span class="header-section-number">2.3.1</span> Tipos de redes según el problema</h3>
+<p>La misma arquitectura interna puede utilizarse para problemas muy distintos. Lo que cambia de un problema a otro es, sobre todo, la <strong>capa de salida</strong> y la <strong>función de coste</strong>. La siguiente tabla resume los casos más habituales con ejemplos tomados de las finanzas.</p>
+<div id="tbl-tipos-problema" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-tipos-problema-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.4: Tipos de redes según el problema.
+</figcaption>
+<div aria-describedby="tbl-tipos-problema-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Problema</th>
+<th>Ejemplo en finanzas</th>
+<th>Salida de la red</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Regresión</strong></td>
+<td>Predecir la volatilidad o el precio</td>
+<td>Una (o varias) neuronas con valor real</td>
+</tr>
+<tr class="even">
+<td><strong>Clasificación binaria</strong></td>
+<td>¿Impagará el cliente? ¿Es fraude?</td>
+<td>Una neurona con la probabilidad de la clase 1</td>
+</tr>
+<tr class="odd">
+<td><strong>Clasificación multiclase</strong></td>
+<td><em>Rating</em> crediticio (AAA, AA, …)</td>
+<td><span class="math inline">\(K\)</span> neuronas con probabilidades que suman 1</td>
+</tr>
+<tr class="even">
+<td><strong>Clasificación multietiqueta</strong></td>
+<td>Activos que subirán mañana</td>
+<td><span class="math inline">\(K\)</span> neuronas con probabilidades independientes</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="tipos-de-redes-según-la-arquitectura" class="level3" data-number="2.3.2">
+<h3 data-number="2.3.2" class="anchored" data-anchor-id="tipos-de-redes-según-la-arquitectura"><span class="header-section-number">2.3.2</span> Tipos de redes según la arquitectura</h3>
+<p>Por otro lado, las redes se distinguen por la forma en que se conectan sus neuronas (<a href="#fig-tipos-redes" class="quarto-xref">Figura&nbsp;<span>2.5</span></a>).</p>
+<div id="fig-tipos-redes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-tipos-redes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/tipos-redes.svg" class="img-fluid figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-tipos-redes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.5: Principales arquitecturas de redes neuronales.
+</figcaption>
+</figure>
+</div>
+<p>La siguiente tabla describe cada una de ellas y los problemas en los que se usan habitualmente.</p>
+<div id="tbl-tipos-arquitectura" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-tipos-arquitectura-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.5: Tipos de redes según la arquitectura.
+</figcaption>
+<div aria-describedby="tbl-tipos-arquitectura-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Tipo</th>
+<th>Idea</th>
+<th>Problemas típicos</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Perceptrón simple</strong></td>
+<td>Una capa, sin capas ocultas</td>
+<td>Problemas linealmente separables; equivale a regresión lineal o logística</td>
+</tr>
+<tr class="even">
+<td><strong>Alimentada hacia delante</strong> (MLP, densa)</td>
+<td>Capas totalmente conectadas, sin ciclos</td>
+<td>Datos tabulares: <em>scoring</em> crediticio, valoración, predicción con variables fijas</td>
+</tr>
+<tr class="odd">
+<td><strong>Profunda</strong></td>
+<td>Muchas capas ocultas (de cualquier tipo)</td>
+<td>Aprender representaciones jerárquicas en problemas complejos</td>
+</tr>
+<tr class="even">
+<td><strong>Convolucional</strong> (CNN)</td>
+<td>Filtros locales con pesos compartidos</td>
+<td>Imágenes; en series temporales, convoluciones 1D y TCN</td>
+</tr>
+<tr class="odd">
+<td><strong>Recurrente o retroalimentada</strong> (RNN, LSTM, GRU)</td>
+<td>Ciclos: el estado oculto es una memoria</td>
+<td>Secuencias: series temporales, texto, voz</td>
+</tr>
+<tr class="even">
+<td><strong>Autocodificador</strong></td>
+<td>Comprimir la entrada y reconstruirla</td>
+<td>Reducción de dimensión, detección de anomalías (fraude)</td>
+</tr>
+<tr class="odd">
+<td><strong>Transformer</strong></td>
+<td>Mecanismo de atención</td>
+<td>Lenguaje; series largas</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>En este capítulo nos centramos en las redes alimentadas hacia delante; las recurrentes son el objeto del <a href="09-redes-neuronales-recurrentes.html" class="quarto-xref"><span>Capítulo 3</span></a>.</p>
+</section>
+<section id="funciones-de-activación" class="level3" data-number="2.3.3">
+<h3 data-number="2.3.3" class="anchored" data-anchor-id="funciones-de-activación"><span class="header-section-number">2.3.3</span> Funciones de activación</h3>
+<p>La función de activación es la pieza que introduce la no linealidad en la red. La <a href="#fig-activaciones" class="quarto-xref">Figura&nbsp;<span>2.6</span></a> muestra las más habituales.</p>
+<div id="fig-activaciones" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-activaciones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/activaciones.svg" class="img-fluid figure-img" style="width:75.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-activaciones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.6: Funciones de activación más habituales.
+</figcaption>
+</figure>
+</div>
+<p>Como veremos al estudiar el aprendizaje, no solo importa la función sino también su derivada, ya que es la que determina cómo se propaga el error hacia atrás. La siguiente tabla recoge sus fórmulas, derivadas y rangos.</p>
+<div id="tbl-activaciones" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-activaciones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.6: Funciones de activación, derivadas y rangos.
+</figcaption>
+<div aria-describedby="tbl-activaciones-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th><span class="math inline">\(f(z)\)</span></th>
+<th><span class="math inline">\(f'(z)\)</span></th>
+<th>Rango</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Escalón</td>
+<td><span class="math inline">\(1\)</span> si <span class="math inline">\(z \ge 0\)</span>; <span class="math inline">\(0\)</span> si <span class="math inline">\(z&lt;0\)</span></td>
+<td><span class="math inline">\(0\)</span> (no definida en <span class="math inline">\(0\)</span>)</td>
+<td><span class="math inline">\(\{0, 1\}\)</span></td>
+</tr>
+<tr class="even">
+<td>Lineal</td>
+<td><span class="math inline">\(z\)</span></td>
+<td><span class="math inline">\(1\)</span></td>
+<td><span class="math inline">\(\mathbb{R}\)</span></td>
+</tr>
+<tr class="odd">
+<td>Sigmoide</td>
+<td><span class="math inline">\(\sigma(z) = \dfrac{1}{1+e^{-z}}\)</span></td>
+<td><span class="math inline">\(\sigma(z)\,\big(1-\sigma(z)\big)\)</span></td>
+<td><span class="math inline">\((0, 1)\)</span></td>
+</tr>
+<tr class="even">
+<td>Tangente hiperbólica</td>
+<td><span class="math inline">\(\tanh(z) = \dfrac{e^{z}-e^{-z}}{e^{z}+e^{-z}}\)</span></td>
+<td><span class="math inline">\(1-\tanh^2(z)\)</span></td>
+<td><span class="math inline">\((-1, 1)\)</span></td>
+</tr>
+<tr class="odd">
+<td>ReLU</td>
+<td><span class="math inline">\(\max(0, z)\)</span></td>
+<td><span class="math inline">\(1\)</span> si <span class="math inline">\(z&gt;0\)</span>; <span class="math inline">\(0\)</span> si <span class="math inline">\(z&lt;0\)</span></td>
+<td><span class="math inline">\([0, \infty)\)</span></td>
+</tr>
+<tr class="even">
+<td>Leaky ReLU</td>
+<td><span class="math inline">\(z\)</span> si <span class="math inline">\(z&gt;0\)</span>; <span class="math inline">\(\alpha z\)</span> si <span class="math inline">\(z \le 0\)</span></td>
+<td><span class="math inline">\(1\)</span> si <span class="math inline">\(z&gt;0\)</span>; <span class="math inline">\(\alpha\)</span> si <span class="math inline">\(z&lt;0\)</span></td>
+<td><span class="math inline">\(\mathbb{R}\)</span></td>
+</tr>
+<tr class="odd">
+<td>Softmax</td>
+<td><span class="math inline">\(\hat{y}_k = \dfrac{e^{z_k}}{\sum_{j=1}^{K} e^{z_j}}\)</span></td>
+<td><span class="math inline">\(\dfrac{\partial \hat{y}_k}{\partial z_j} = \hat{y}_k(\delta_{kj} - \hat{y}_j)\)</span></td>
+<td><span class="math inline">\((0,1)\)</span>, suman 1</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Un detalle práctico importante es que las derivadas de la sigmoide y de la tangente hiperbólica se calculan a partir del propio valor de la función, de modo que se puede reutilizar lo calculado en el paso hacia delante.</p>
+<p>Cada función tiene sus ventajas e inconvenientes, y eso determina dónde se utiliza.</p>
+<div id="tbl-activaciones-usos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-activaciones-usos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.7: Propiedades y usos de las funciones de activación.
+</figcaption>
+<div aria-describedby="tbl-activaciones-usos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Función</th>
+<th>Ventajas</th>
+<th>Inconvenientes</th>
+<th>Uso habitual</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Escalón</td>
+<td>Simple, interpretable</td>
+<td>Derivada nula: no se puede entrenar con gradiente</td>
+<td>Perceptrón original de Rosenblatt</td>
+</tr>
+<tr class="even">
+<td>Lineal</td>
+<td>No acota la salida</td>
+<td>No aporta no linealidad</td>
+<td><strong>Salida en regresión</strong></td>
+</tr>
+<tr class="odd">
+<td>Sigmoide</td>
+<td>Salida interpretable como probabilidad</td>
+<td>Se satura; <span class="math inline">\(\sigma' \le 0.25\)</span>: <strong>desvanecimiento del gradiente</strong>; no centrada en 0</td>
+<td><strong>Salida en clasificación binaria</strong>; puertas de LSTM y GRU</td>
+</tr>
+<tr class="even">
+<td>Tanh</td>
+<td>Centrada en 0, <span class="math inline">\(\tanh' \le 1\)</span></td>
+<td>También se satura</td>
+<td>Capas ocultas de <strong>redes recurrentes</strong> (estado <span class="math inline">\(h_t\)</span>)</td>
+</tr>
+<tr class="odd">
+<td>ReLU</td>
+<td>Muy barata; no se satura para <span class="math inline">\(z&gt;0\)</span>; activaciones dispersas</td>
+<td>Neuronas “muertas” si <span class="math inline">\(z&lt;0\)</span> siempre</td>
+<td><strong>Capas ocultas</strong> de redes densas y convolucionales profundas</td>
+</tr>
+<tr class="even">
+<td>Leaky ReLU</td>
+<td>Evita las neuronas muertas</td>
+<td>Un hiperparámetro más (<span class="math inline">\(\alpha\)</span>)</td>
+<td>Alternativa a ReLU</td>
+</tr>
+<tr class="odd">
+<td>Softmax</td>
+<td>Distribución de probabilidad</td>
+<td>Solo tiene sentido en la salida</td>
+<td><strong>Salida en clasificación multiclase</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>En los Transformers se usan además variantes suaves de ReLU como <strong>GELU</strong> o <strong>Swish</strong>.</p>
+</section>
+<section id="funciones-de-coste-para-regresión" class="level3" data-number="2.3.4">
+<h3 data-number="2.3.4" class="anchored" data-anchor-id="funciones-de-coste-para-regresión"><span class="header-section-number">2.3.4</span> Funciones de coste para regresión</h3>
+<p>Para que una red aprenda necesitamos medir cuánto se equivoca. Esa es la misión de la función de coste (o de pérdida), que mide la discrepancia entre la predicción <span class="math inline">\(\hat{y}\)</span> y el valor real <span class="math inline">\(y\)</span> en un conjunto de <span class="math inline">\(N\)</span> ejemplos. En los problemas de regresión las más utilizadas son las siguientes.</p>
+<div id="tbl-coste-regresion" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-coste-regresion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.8: Funciones de coste para regresión.
+</figcaption>
+<div aria-describedby="tbl-coste-regresion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Coste</th>
+<th>Fórmula</th>
+<th>Derivada respecto a <span class="math inline">\(\hat{y}_k\)</span></th>
+<th>Cuándo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Error cuadrático medio (MSE)</td>
+<td><span class="math inline">\(\dfrac{1}{N}\sum_{k}(y_k-\hat{y}_k)^2\)</span></td>
+<td><span class="math inline">\(\dfrac{2}{N}(\hat{y}_k-y_k)\)</span></td>
+<td>Por defecto; penaliza mucho los errores grandes</td>
+</tr>
+<tr class="even">
+<td>Error absoluto medio (MAE)</td>
+<td><span class="math inline">\(\dfrac{1}{N}\sum_{k}\lvert y_k-\hat{y}_k\rvert\)</span></td>
+<td><span class="math inline">\(\dfrac{1}{N}\operatorname{sign}(\hat{y}_k-y_k)\)</span></td>
+<td>Robusto frente a valores atípicos</td>
+</tr>
+<tr class="odd">
+<td>Huber</td>
+<td>cuadrático si <span class="math inline">\(\lvert e\rvert \le \delta\)</span>, lineal si no</td>
+<td>acotada</td>
+<td>Compromiso entre los dos</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>En los ejemplos de este capítulo usaremos, para cada ejemplo, el coste <span class="math inline">\(\mathcal{L} = \tfrac12 (y - \hat{y})^2\)</span>. El factor <span class="math inline">\(\tfrac12\)</span> no cambia el mínimo y simplifica la derivada, que queda <span class="math inline">\(\partial\mathcal{L}/\partial\hat{y} = \hat{y} - y\)</span>.</p>
+</section>
+<section id="funciones-de-coste-para-clasificación" class="level3" data-number="2.3.5">
+<h3 data-number="2.3.5" class="anchored" data-anchor-id="funciones-de-coste-para-clasificación"><span class="header-section-number">2.3.5</span> Funciones de coste para clasificación</h3>
+<p>En clasificación la salida de la red se interpreta como una probabilidad, y la función de coste natural es la entropía cruzada. Cuando la salida es una sigmoide (clasificación binaria) se utiliza la <strong>entropía cruzada binaria</strong></p>
+<p><span class="math display">\[
+\mathcal{L} = -\big[\,y \ln \hat{y} + (1-y)\ln(1-\hat{y})\,\big],
+\]</span></p>
+<p>y cuando la salida es una softmax y la clase real <span class="math inline">\(y\)</span> está codificada <em>one-hot</em>, la <strong>entropía cruzada categórica</strong></p>
+<p><span class="math display">\[
+\mathcal{L} = -\sum_{k=1}^{K} y_k \ln \hat{y}_k.
+\]</span></p>
+<p>La entropía cruzada penaliza mucho las predicciones <strong>seguras y equivocadas</strong>: si <span class="math inline">\(y = 1\)</span> y <span class="math inline">\(\hat{y} \to 0\)</span>, el coste tiende a infinito. Además, combinada con la activación de salida adecuada, su gradiente respecto a la preactivación es muy sencillo:</p>
+<p><span class="math display">\[
+\frac{\partial \mathcal{L}}{\partial z} = \hat{y} - y.
+\]</span></p>
+<section id="el-índice-de-gini" class="level4" data-number="2.3.5.1">
+<h4 data-number="2.3.5.1" class="anchored" data-anchor-id="el-índice-de-gini"><span class="header-section-number">2.3.5.1</span> El índice de Gini</h4>
+<p>En los árboles de decisión es habitual medir la impureza de un nodo con el índice de Gini en lugar de con la entropía. Merece la pena ver qué relación guarda con las funciones de coste de las redes neuronales.</p>
+<div id="def-indice-gini" class="theorem definition">
+<p><span class="theorem-title"><strong>Definición 2.2 (Índice de Gini)</strong></span> Para una distribución de probabilidad <span class="math inline">\(p = (p_1, \dots, p_K)\)</span> sobre <span class="math inline">\(K\)</span> clases, el <em>índice de Gini</em> (o impureza de Gini) es <span class="math display">\[
+G(p) = \sum_{k=1}^{K} p_k (1 - p_k) = 1 - \sum_{k=1}^{K} p_k^2
+\]</span></p>
+</div>
+<p>El índice de Gini es la probabilidad de que dos elementos elegidos al azar sean de <strong>clases distintas</strong>. Vale <span class="math inline">\(0\)</span> cuando toda la probabilidad está concentrada en una clase y alcanza su máximo, <span class="math inline">\(1 - 1/K\)</span>, con la distribución uniforme. Es el criterio habitual para elegir las divisiones en los árboles de decisión de tipo CART <span class="citation" data-cites="breiman1984">(<a href="references.html#ref-breiman1984" role="doc-biblioref">Breiman et&nbsp;al. 1984</a>)</span>.</p>
+<div id="exm-gini" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 2.2</strong></span> Para la distribución <span class="math inline">\(p = (0.7, 0.2, 0.1)\)</span>, el índice de Gini vale <span class="math inline">\(G = 1 - (0.49 + 0.04 + 0.01) = 0.46\)</span>, mientras que la entropía vale <span class="math inline">\(H = -\sum_k p_k \ln p_k = 0.80\)</span>.</p>
+</div>
+<p>Como muestra la <a href="#fig-gini-entropia" class="quarto-xref">Figura&nbsp;<span>2.7</span></a>, las dos medidas se comportan de forma muy parecida: valen <span class="math inline">\(0\)</span> en las distribuciones puras y son máximas en la uniforme. El índice de Gini tiene la ventaja de ser más barato de calcular, porque no usa logaritmos.</p>
+<div id="fig-gini-entropia" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-gini-entropia-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/gini-entropia.svg" class="img-fluid figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gini-entropia-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.7: Índice de Gini frente a entropía para dos clases.
+</figcaption>
+</figure>
+</div>
+<p>El coste asociado al índice de Gini es el <strong>coste cuadrático</strong> o de <strong>Brier</strong>:</p>
+<p><span class="math display">\[
+\mathcal{L} = \sum_{k=1}^{K} (\hat{y}_k - y_k)^2.
+\]</span></p>
+<p>Si las etiquetas siguen la distribución <span class="math inline">\(p\)</span>, el coste esperado es mínimo cuando <span class="math inline">\(\hat{y} = p\)</span>, y ese mínimo es precisamente <span class="math inline">\(G(p)\)</span>. Ocurre lo mismo con la entropía cruzada, cuyo mínimo es la entropía <span class="math inline">\(H(p)\)</span> <span class="citation" data-cites="gneiting2007">(<a href="references.html#ref-gneiting2007" role="doc-biblioref">Gneiting y Raftery 2007</a>)</span>. El coste de Brier está <strong>acotado</strong> (vale como mucho <span class="math inline">\(2\)</span>), por lo que penaliza menos las predicciones seguras y equivocadas y es más robusto frente a etiquetas erróneas. Sin embargo, con salida softmax su gradiente se anula cuando la salida se satura, de modo que la red <strong>aprende más despacio</strong>. Por eso en redes neuronales se prefiere la entropía cruzada.</p>
+</section>
+</section>
+<section id="salida-y-coste-según-el-problema" class="level3" data-number="2.3.6">
+<h3 data-number="2.3.6" class="anchored" data-anchor-id="salida-y-coste-según-el-problema"><span class="header-section-number">2.3.6</span> Salida y coste según el problema</h3>
+<p>Podemos ahora completar la tabla de tipos de problemas con la activación de salida y la función de coste adecuadas para cada uno.</p>
+<div id="tbl-salida-coste" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-salida-coste-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.9: Capa de salida y función de coste según el problema.
+</figcaption>
+<div aria-describedby="tbl-salida-coste-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Problema</th>
+<th>Neuronas de salida</th>
+<th>Activación de salida</th>
+<th>Coste</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Regresión</td>
+<td>1 por variable</td>
+<td>Lineal</td>
+<td>MSE, MAE o Huber</td>
+</tr>
+<tr class="even">
+<td>Clasificación binaria</td>
+<td>1</td>
+<td>Sigmoide</td>
+<td>Entropía cruzada binaria</td>
+</tr>
+<tr class="odd">
+<td>Multiclase</td>
+<td><span class="math inline">\(K\)</span></td>
+<td>Softmax</td>
+<td>Entropía cruzada categórica</td>
+</tr>
+<tr class="even">
+<td>Multietiqueta</td>
+<td><span class="math inline">\(K\)</span></td>
+<td>Sigmoide</td>
+<td>Entropía cruzada binaria</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+</section>
+<section id="aprendizaje-el-gradiente-descendente" class="level2" data-number="2.4">
+<h2 data-number="2.4" class="anchored" data-anchor-id="aprendizaje-el-gradiente-descendente"><span class="header-section-number">2.4</span> Aprendizaje: el gradiente descendente</h2>
+<section id="la-idea" class="level3" data-number="2.4.1">
+<h3 data-number="2.4.1" class="anchored" data-anchor-id="la-idea"><span class="header-section-number">2.4.1</span> La idea</h3>
+<p>Entrenar una red consiste en buscar los pesos que <strong>minimizan</strong> el coste <span class="math inline">\(\mathcal{L}(\mathbf{w})\)</span>. Como el coste es una función diferenciable de los pesos, podemos usar su gradiente como brújula: el gradiente <span class="math inline">\(\nabla \mathcal{L}\)</span> apunta hacia donde el coste <strong>crece</strong> más rápido, así que basta con avanzar en sentido contrario.</p>
+<div id="def-gradiente-descendente" class="theorem definition">
+<p><span class="theorem-title"><strong>Definición 2.3 (Gradiente descendente)</strong></span> En cada paso, cada peso <span class="math inline">\(w\)</span> se mueve en sentido contrario a la <strong>derivada parcial</strong> del coste con respecto a ese peso: <span class="math display">\[
+w \leftarrow w - \eta \, \frac{\partial \mathcal{L}}{\partial w}
+\]</span> donde <span class="math inline">\(\eta &gt; 0\)</span> es la <em>tasa de aprendizaje</em>. El vector de todas las derivadas parciales es el gradiente <span class="math inline">\(\nabla \mathcal{L}\)</span>.</p>
+</div>
+</section>
+<section id="el-algoritmo" class="level3" data-number="2.4.2">
+<h3 data-number="2.4.2" class="anchored" data-anchor-id="el-algoritmo"><span class="header-section-number">2.4.2</span> El algoritmo</h3>
+<p>Aplicado ejemplo a ejemplo, el algoritmo del gradiente descendente para una neurona es el siguiente:</p>
+<ol type="1">
+<li><strong>Inicializar</strong> los pesos con valores aleatorios pequeños.</li>
+<li>Para cada ejemplo <span class="math inline">\((\mathbf{x}, y)\)</span>:
+<ol type="a">
+<li><strong>Paso hacia delante:</strong> calcular <span class="math inline">\(z\)</span> y <span class="math inline">\(\hat{y}\)</span>.</li>
+<li>Calcular el <strong>coste</strong> <span class="math inline">\(\mathcal{L}(\hat{y}, y)\)</span>.</li>
+<li>Calcular el <strong>gradiente</strong> <span class="math inline">\(\partial\mathcal{L}/\partial w_i\)</span> y <span class="math inline">\(\partial\mathcal{L}/\partial b\)</span>.</li>
+<li><strong>Actualizar</strong> cada peso: <span class="math inline">\(w_i \leftarrow w_i - \eta\, \partial\mathcal{L}/\partial w_i\)</span>.</li>
+</ol></li>
+<li>Repetir el paso 2 durante varias <strong>épocas</strong> (pasadas completas por los datos) hasta que el coste deje de bajar.</li>
+</ol>
+</section>
+<section id="ejemplo-aprender-el-and-con-una-neurona" class="level3" data-number="2.4.3">
+<h3 data-number="2.4.3" class="anchored" data-anchor-id="ejemplo-aprender-el-and-con-una-neurona"><span class="header-section-number">2.4.3</span> Ejemplo: aprender el AND con una neurona</h3>
+<p>Para ver el algoritmo en funcionamiento vamos a entrenar una única neurona para que aprenda la función lógica AND (<a href="#fig-red-and" class="quarto-xref">Figura&nbsp;<span>2.8</span></a>), cuya tabla de verdad es la siguiente.</p>
+<div id="tbl-and" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-and-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.10: Tabla de verdad del AND.
+</figcaption>
+<div aria-describedby="tbl-and-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;"><span class="math inline">\(x_1\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(x_2\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(y = x_1 \wedge x_2\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="fig-red-and" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-red-and-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/red-and.svg" class="img-fluid figure-img" style="width:60.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-red-and-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.8: Neurona para aprender el AND.
+</figcaption>
+</figure>
+</div>
+<div id="exm-and" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 2.3</strong></span> Entrenamos una neurona con activación <strong>sigmoide</strong> y coste <span class="math inline">\(\mathcal{L} = \tfrac12 (y-\hat{y})^2\)</span> para que aprenda el AND, partiendo de los pesos <span class="math inline">\(w_1 = 0.3\)</span>, <span class="math inline">\(w_2 = -0.1\)</span>, <span class="math inline">\(b = 0.2\)</span> con tasa de aprendizaje <span class="math inline">\(\eta = 0.5\)</span>.</p>
+</div>
+<section id="las-derivadas-regla-de-la-cadena" class="level4" data-number="2.4.3.1">
+<h4 data-number="2.4.3.1" class="anchored" data-anchor-id="las-derivadas-regla-de-la-cadena"><span class="header-section-number">2.4.3.1</span> Las derivadas: regla de la cadena</h4>
+<p>Para aplicar el gradiente descendente necesitamos las derivadas del coste respecto a cada peso. El coste depende de <span class="math inline">\(w_i\)</span> a través de una cadena de funciones, <span class="math inline">\(w_i \to z \to \hat{y} \to \mathcal{L}\)</span>, así que basta con aplicar la regla de la cadena:</p>
+<p><span class="math display">\[
+\frac{\partial \mathcal{L}}{\partial w_i}
+= \underbrace{\frac{\partial \mathcal{L}}{\partial \hat{y}}}_{\hat{y} - y}
+\cdot \underbrace{\frac{\partial \hat{y}}{\partial z}}_{\hat{y}(1-\hat{y})}
+\cdot \underbrace{\frac{\partial z}{\partial w_i}}_{x_i}
+= \delta \, x_i,
+\qquad
+\frac{\partial \mathcal{L}}{\partial b} = \delta,
+\]</span></p>
+<p>donde hemos llamado <strong>término de error</strong> de la neurona a</p>
+<p><span class="math display">\[
+\delta = \frac{\partial \mathcal{L}}{\partial z} = (\hat{y} - y)\,\hat{y}\,(1 - \hat{y}).
+\]</span></p>
+<p>Las reglas de actualización quedan, por tanto,</p>
+<p><span class="math display">\[
+w_i \leftarrow w_i - \eta\,\delta\,x_i, \qquad b \leftarrow b - \eta\,\delta.
+\]</span></p>
+</section>
+<section id="primer-ejemplo-paso-a-paso" class="level4" data-number="2.4.3.2">
+<h4 data-number="2.4.3.2" class="anchored" data-anchor-id="primer-ejemplo-paso-a-paso"><span class="header-section-number">2.4.3.2</span> Primer ejemplo paso a paso</h4>
+<p>Tomemos el primer ejemplo, <span class="math inline">\(\mathbf{x} = (0, 0)\)</span> con <span class="math inline">\(y = 0\)</span>:</p>
+<ol type="1">
+<li><strong>Paso hacia delante:</strong> <span class="math inline">\(z = 0.3 \cdot 0 - 0.1 \cdot 0 + 0.2 = 0.2\)</span>, y <span class="math inline">\(\hat{y} = \sigma(0.2) = 0.5498\)</span>.</li>
+<li><strong>Coste:</strong> <span class="math inline">\(\mathcal{L} = \tfrac12 (0 - 0.5498)^2 = 0.1512\)</span>.</li>
+<li><strong>Término de error:</strong> <span class="math inline">\(\delta = (0.5498 - 0)\cdot 0.5498 \cdot 0.4502 = 0.5498 \cdot 0.2475 = 0.1361\)</span>.</li>
+<li><strong>Gradientes:</strong> <span class="math inline">\(\dfrac{\partial\mathcal{L}}{\partial w_1} = \delta \cdot 0 = 0\)</span>, <span class="math inline">\(\dfrac{\partial\mathcal{L}}{\partial w_2} = \delta \cdot 0 = 0\)</span> y <span class="math inline">\(\dfrac{\partial\mathcal{L}}{\partial b} = 0.1361\)</span>.</li>
+<li><strong>Actualización:</strong> <span class="math inline">\(w_1 = 0.3\)</span>, <span class="math inline">\(w_2 = -0.1\)</span> y <span class="math inline">\(b = 0.2 - 0.5 \cdot 0.1361 = 0.1320\)</span>.</li>
+</ol>
+<p>Observemos que, como las entradas son nulas, los pesos <span class="math inline">\(w_1\)</span> y <span class="math inline">\(w_2\)</span> <strong>no cambian</strong>: no han contribuido al error. Solo se corrige el sesgo, que baja para que la salida se acerque a 0.</p>
+</section>
+<section id="primera-época-completa" class="level4" data-number="2.4.3.3">
+<h4 data-number="2.4.3.3" class="anchored" data-anchor-id="primera-época-completa"><span class="header-section-number">2.4.3.3</span> Primera época completa</h4>
+<p>Repitiendo el proceso con los cuatro ejemplos, uno tras otro, se completa la primera época. La siguiente tabla muestra cómo evolucionan los pesos.</p>
+<div id="tbl-and-epoca" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-and-epoca-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.11: Primera época del entrenamiento del AND, ejemplo a ejemplo.
+</figcaption>
+<div aria-describedby="tbl-and-epoca-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 12%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;"><span class="math inline">\(x_1\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(x_2\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(y\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(z\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\hat{y}\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\delta\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(w_1\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(w_2\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(b\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">0.3000</td>
+<td style="text-align: right;">−0.1000</td>
+<td style="text-align: right;">0.2000</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: right;">0.2000</td>
+<td style="text-align: right;">0.5498</td>
+<td style="text-align: right;">0.1361</td>
+<td style="text-align: right;">0.3000</td>
+<td style="text-align: right;">−0.1000</td>
+<td style="text-align: right;">0.1320</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: right;">0.0320</td>
+<td style="text-align: right;">0.5080</td>
+<td style="text-align: right;">0.1270</td>
+<td style="text-align: right;">0.3000</td>
+<td style="text-align: right;">−0.1635</td>
+<td style="text-align: right;">0.0685</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: right;">0.3685</td>
+<td style="text-align: right;">0.5911</td>
+<td style="text-align: right;">0.1429</td>
+<td style="text-align: right;">0.2286</td>
+<td style="text-align: right;">−0.1635</td>
+<td style="text-align: right;">−0.0030</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: right;">0.0621</td>
+<td style="text-align: right;">0.5155</td>
+<td style="text-align: right;">−0.1210</td>
+<td style="text-align: right;">0.2891</td>
+<td style="text-align: right;">−0.1030</td>
+<td style="text-align: right;">0.0575</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>La tabla permite apreciar la lógica de la regla de actualización: si <span class="math inline">\(\hat{y} &gt; y\)</span> entonces <span class="math inline">\(\delta &gt; 0\)</span> y los pesos de las entradas activas <strong>bajan</strong>; si <span class="math inline">\(\hat{y} &lt; y\)</span>, <strong>suben</strong>. Los pesos de la última fila son los de partida para la segunda época.</p>
+</section>
+<section id="evolución-de-la-frontera-de-decisión" class="level4" data-number="2.4.3.4">
+<h4 data-number="2.4.3.4" class="anchored" data-anchor-id="evolución-de-la-frontera-de-decisión"><span class="header-section-number">2.4.3.4</span> Evolución de la frontera de decisión</h4>
+<p>La recta <span class="math inline">\(w_1x_1 + w_2x_2 + b = 0\)</span> separa los puntos con <span class="math inline">\(\hat{y} &gt; 0.5\)</span> de los puntos con <span class="math inline">\(\hat{y} &lt; 0.5\)</span>. Como se ve en la <a href="#fig-frontera-and" class="quarto-xref">Figura&nbsp;<span>2.9</span></a>, tras la primera época esta recta aún no separa bien las clases, pero tras 1000 épocas deja el punto <span class="math inline">\((1,1)\)</span> a un lado y los demás al otro.</p>
+<div id="fig-frontera-and" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-frontera-and-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/frontera-and.svg" class="img-fluid figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-frontera-and-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.9: Evolución de la frontera de decisión durante el aprendizaje del AND.
+</figcaption>
+</figure>
+</div>
+<p>La siguiente tabla muestra las salidas de la red y el coste medio en distintos momentos del entrenamiento.</p>
+<div id="tbl-and-evolucion" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-and-evolucion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.12: Evolución de las salidas y del coste durante el entrenamiento del AND.
+</figcaption>
+<div aria-describedby="tbl-and-evolucion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: right;">Época</th>
+<th><span class="math inline">\(\hat{y}\)</span> para (0,0), (0,1), (1,0), (1,1)</th>
+<th style="text-align: right;">Coste medio</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td>0.514, 0.489, 0.586, 0.561</td>
+<td style="text-align: right;">0.130</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">100</td>
+<td>0.051, 0.257, 0.265, 0.699</td>
+<td style="text-align: right;">0.029</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">1000</td>
+<td>0.001, 0.081, 0.081, 0.904</td>
+<td style="text-align: right;">0.003</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Desde la época 22 todas las salidas quedan del lado correcto de 0.5. Tras 1000 épocas los pesos son <span class="math inline">\(w_1 \approx w_2 \approx 4.67\)</span> y <span class="math inline">\(b \approx -7.09\)</span>, y la frontera de decisión es la recta <span class="math inline">\(x_1 + x_2 = 1.52\)</span>.</p>
+<div id="exr-or" class="theorem exercise">
+<p><span class="theorem-title"><strong>Ejercicio 2.1</strong></span> Repite los cálculos de la primera época para la función OR. ¿Qué signo acabará teniendo <span class="math inline">\(b\)</span>?</p>
+</div>
+</section>
+</section>
+<section id="la-tasa-de-aprendizaje" class="level3" data-number="2.4.4">
+<h3 data-number="2.4.4" class="anchored" data-anchor-id="la-tasa-de-aprendizaje"><span class="header-section-number">2.4.4</span> La tasa de aprendizaje</h3>
+<p>La tasa de aprendizaje <span class="math inline">\(\eta\)</span> controla el tamaño de los pasos y tiene una influencia enorme en el entrenamiento (<a href="#fig-descenso-gradiente" class="quarto-xref">Figura&nbsp;<span>2.10</span></a>). Si es <strong>demasiado pequeña</strong>, el algoritmo converge muy despacio; si es <strong>demasiado grande</strong>, oscila alrededor del mínimo o incluso diverge. Los valores de partida habituales están entre <span class="math inline">\(10^{-3}\)</span> y <span class="math inline">\(10^{-1}\)</span> con el gradiente descendente simple, y en torno a <span class="math inline">\(10^{-3}\)</span> con el optimizador Adam, que veremos más adelante.</p>
+<div id="fig-descenso-gradiente" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-descenso-gradiente-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/descenso-gradiente.svg" class="img-fluid figure-img" style="width:75.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-descenso-gradiente-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.10: Efecto de la tasa de aprendizaje en el gradiente descendente.
+</figcaption>
+</figure>
+</div>
+<p>Elegir bien la tasa de aprendizaje es tan importante que existen métodos que <strong>la adaptan</strong> durante el entrenamiento, como veremos en la <a href="#sec-entrenamiento-practica" class="quarto-xref"><span>Sección 2.6</span></a>. Para profundizar en estas ideas puede consultarse el capítulo 1 de <span class="citation" data-cites="nielsen2015">Nielsen (<a href="references.html#ref-nielsen2015" role="doc-biblioref">2015</a>)</span>.</p>
+</section>
+</section>
+<section id="retropropagación" class="level2" data-number="2.5">
+<h2 data-number="2.5" class="anchored" data-anchor-id="retropropagación"><span class="header-section-number">2.5</span> Retropropagación</h2>
+<section id="por-qué-hace-falta-una-capa-oculta-el-xor" class="level3" data-number="2.5.1">
+<h3 data-number="2.5.1" class="anchored" data-anchor-id="por-qué-hace-falta-una-capa-oculta-el-xor"><span class="header-section-number">2.5.1</span> Por qué hace falta una capa oculta: el XOR</h3>
+<p>Hemos visto que una neurona aislada solo puede resolver problemas linealmente separables. El ejemplo clásico de problema que no lo es es la función XOR (o exclusivo).</p>
+<div id="tbl-xor" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-xor-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.13: Tabla de verdad del XOR.
+</figcaption>
+<div aria-describedby="tbl-xor-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;"><span class="math inline">\(x_1\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(x_2\)</span></th>
+<th style="text-align: center;"><span class="math inline">\(y = x_1 \oplus x_2\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>No existe ninguna recta que separe los unos de los ceros. Sin embargo, el problema se resuelve fácilmente con dos neuronas ocultas: cada una traza una recta (algo parecido a un OR y a un AND) y la neurona de salida las combina, ya que <span class="math inline">\(x_1 \oplus x_2 = (x_1 \vee x_2) \wedge \neg (x_1 \wedge x_2)\)</span>.</p>
+<p>Aparece entonces una dificultad nueva. Para entrenar la neurona de salida sabemos cuál es la respuesta correcta, pero no conocemos cuál debería ser la salida “correcta” de las neuronas ocultas. <strong>¿Cómo repartimos el error entre ellas?</strong> La respuesta a esta pregunta es el algoritmo de retropropagación.</p>
+</section>
+<section id="una-red-221" class="level3" data-number="2.5.2">
+<h3 data-number="2.5.2" class="anchored" data-anchor-id="una-red-221"><span class="header-section-number">2.5.2</span> Una red 2–2–1</h3>
+<p>Para desarrollar el algoritmo trabajaremos con la red de la <a href="#fig-red-xor" class="quarto-xref">Figura&nbsp;<span>2.11</span></a>, con dos entradas, dos neuronas ocultas y una neurona de salida. Todas las neuronas usan la función sigmoide y el coste es <span class="math inline">\(\mathcal{L} = \tfrac12 (y - \hat{y})^2\)</span>.</p>
+<div id="fig-red-xor" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-red-xor-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/red-xor.svg" class="img-fluid figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-red-xor-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.11: Red 2–2–1 para aprender el XOR.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="regla-de-la-cadena-en-la-capa-de-salida" class="level3" data-number="2.5.3">
+<h3 data-number="2.5.3" class="anchored" data-anchor-id="regla-de-la-cadena-en-la-capa-de-salida"><span class="header-section-number">2.5.3</span> Regla de la cadena en la capa de salida</h3>
+<p>Empecemos por los pesos de la capa de salida. El peso <span class="math inline">\(w^{(2)}_{1j}\)</span>, que une la neurona oculta <span class="math inline">\(j\)</span> con la salida, influye en el coste por el camino <span class="math inline">\(w^{(2)}_{1j} \to z^{(2)} \to \hat{y} \to \mathcal{L}\)</span>. Aplicando la regla de la cadena,</p>
+<p><span class="math display">\[
+\frac{\partial \mathcal{L}}{\partial w^{(2)}_{1j}}
+= \frac{\partial \mathcal{L}}{\partial \hat{y}}
+\cdot \frac{\partial \hat{y}}{\partial z^{(2)}}
+\cdot \frac{\partial z^{(2)}}{\partial w^{(2)}_{1j}}
+= \underbrace{(\hat{y} - y)\,\hat{y}(1-\hat{y})}_{\delta^{(2)}} \cdot h_j,
+\qquad
+\frac{\partial \mathcal{L}}{\partial b^{(2)}} = \delta^{(2)}.
+\]</span></p>
+<p>Es exactamente lo mismo que en el ejemplo del AND, con las salidas ocultas <span class="math inline">\(h_j\)</span> en el papel de las entradas.</p>
+</section>
+<section id="regla-de-la-cadena-en-la-capa-oculta" class="level3" data-number="2.5.4">
+<h3 data-number="2.5.4" class="anchored" data-anchor-id="regla-de-la-cadena-en-la-capa-oculta"><span class="header-section-number">2.5.4</span> Regla de la cadena en la capa oculta</h3>
+<p>Para los pesos de la capa oculta la cadena es más larga. El peso <span class="math inline">\(w^{(1)}_{jk}\)</span>, que une la entrada <span class="math inline">\(k\)</span> con la neurona oculta <span class="math inline">\(j\)</span>, influye en el coste a través de <span class="math inline">\(h_j\)</span>, siguiendo el camino <span class="math inline">\(w^{(1)}_{jk} \to z^{(1)}_j \to h_j \to z^{(2)} \to \hat{y} \to \mathcal{L}\)</span>:</p>
+<p><span class="math display">\[
+\frac{\partial \mathcal{L}}{\partial w^{(1)}_{jk}}
+= \underbrace{\frac{\partial \mathcal{L}}{\partial \hat{y}}
+\cdot \frac{\partial \hat{y}}{\partial z^{(2)}}}_{\delta^{(2)}}
+\cdot \underbrace{\frac{\partial z^{(2)}}{\partial h_j}}_{w^{(2)}_{1j}}
+\cdot \underbrace{\frac{\partial h_j}{\partial z^{(1)}_j}}_{h_j(1-h_j)}
+\cdot \underbrace{\frac{\partial z^{(1)}_j}{\partial w^{(1)}_{jk}}}_{x_k}
+= \delta^{(1)}_j \, x_k,
+\]</span></p>
+<p>donde el término de error de la neurona oculta <span class="math inline">\(j\)</span> es</p>
+<p><span class="math display">\[
+\delta^{(1)}_j = \delta^{(2)}\, w^{(2)}_{1j}\, h_j(1-h_j),
+\qquad
+\frac{\partial \mathcal{L}}{\partial b^{(1)}_j} = \delta^{(1)}_j.
+\]</span></p>
+<p>Esta fórmula contiene la idea clave del algoritmo: el error de una neurona oculta es el error de la salida <strong>repartido según el peso</strong> que la une con ella. Además, se calcula <strong>hacia atrás</strong>, reutilizando el valor de <span class="math inline">\(\delta^{(2)}\)</span> ya calculado.</p>
+</section>
+<section id="el-algoritmo-de-retropropagación" class="level3" data-number="2.5.5">
+<h3 data-number="2.5.5" class="anchored" data-anchor-id="el-algoritmo-de-retropropagación"><span class="header-section-number">2.5.5</span> El algoritmo de retropropagación</h3>
+<p>La <a href="#fig-red-xor-retro" class="quarto-xref">Figura&nbsp;<span>2.12</span></a> resume el flujo de cálculo: primero se propagan las entradas hacia delante para obtener las activaciones, y después se propagan los errores <span class="math inline">\(\delta\)</span> hacia atrás, desde la salida hasta la primera capa.</p>
+<div id="fig-red-xor-retro" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-red-xor-retro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/red-xor-retro.svg" class="img-fluid figure-img" style="width:55.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-red-xor-retro-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.12: Flujo de la retropropagación en la red 2–2–1.
+</figcaption>
+</figure>
+</div>
+<p>Una vez conocidos todos los <span class="math inline">\(\delta\)</span>, todos los pesos se actualizan con la misma regla, <span class="math inline">\(w \leftarrow w - \eta \cdot \delta_{\text{destino}} \cdot a_{\text{origen}}\)</span>: el error de la neurona a la que llega la conexión por la activación de la neurona de la que sale. En la red 2–2–1 esto se traduce en</p>
+<p><span class="math display">\[
+w^{(2)}_{1j} \leftarrow w^{(2)}_{1j} - \eta\, \delta^{(2)}\, h_j,
+\qquad
+w^{(1)}_{jk} \leftarrow w^{(1)}_{jk} - \eta\, \delta^{(1)}_j\, x_k,
+\qquad
+b \leftarrow b - \eta\, \delta.
+\]</span></p>
+</section>
+<section id="ejemplo-numérico" class="level3" data-number="2.5.6">
+<h3 data-number="2.5.6" class="anchored" data-anchor-id="ejemplo-numérico"><span class="header-section-number">2.5.6</span> Ejemplo numérico</h3>
+<div id="exm-xor" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 2.4</strong></span> Entrenamos la red 2–2–1 para que aprenda el XOR con <span class="math inline">\(\eta = 0.5\)</span> y los pesos iniciales <span class="math display">\[
+W^{(1)} = \begin{pmatrix} 0.2 &amp; 0.4 \\ -0.3 &amp; 0.1 \end{pmatrix},\;
+\mathbf{b}^{(1)} = \begin{pmatrix} -0.4 \\ 0.2 \end{pmatrix},\;
+W^{(2)} = \begin{pmatrix} 0.3 &amp; -0.2 \end{pmatrix},\;
+b^{(2)} = 0.1
+\]</span> y tomamos el ejemplo <span class="math inline">\(\mathbf{x} = (1, 1)\)</span>, <span class="math inline">\(y = 0\)</span>.</p>
+</div>
+<section id="paso-hacia-delante" class="level4" data-number="2.5.6.1">
+<h4 data-number="2.5.6.1" class="anchored" data-anchor-id="paso-hacia-delante"><span class="header-section-number">2.5.6.1</span> Paso hacia delante</h4>
+<p>La <a href="#fig-red-xor-ejemplo" class="quarto-xref">Figura&nbsp;<span>2.13</span></a> muestra la red con los pesos iniciales y los valores calculados en el paso hacia delante, que se detallan en la tabla siguiente.</p>
+<div id="fig-red-xor-ejemplo" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-red-xor-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/red-xor-ejemplo.svg" class="img-fluid figure-img" style="width:60.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-red-xor-ejemplo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.13: Paso hacia delante para el ejemplo <span class="math inline">\(\mathbf{x} = (1, 1)\)</span>.
+</figcaption>
+</figure>
+</div>
+<div id="tbl-xor-adelante" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-xor-adelante-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.14: Paso hacia delante en la red 2–2–1.
+</figcaption>
+<div aria-describedby="tbl-xor-adelante-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Cálculo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(z^{(1)}_1 = 0.2 \cdot 1 + 0.4 \cdot 1 - 0.4\)</span></td>
+<td><span class="math inline">\(0.2\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(z^{(1)}_2 = -0.3 \cdot 1 + 0.1 \cdot 1 + 0.2\)</span></td>
+<td><span class="math inline">\(0\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(h_1 = \sigma(0.2)\)</span>, <span class="math inline">\(\; h_2 = \sigma(0)\)</span></td>
+<td><span class="math inline">\(0.5498\)</span>, <span class="math inline">\(\; 0.5\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(z^{(2)} = 0.3 \cdot 0.5498 - 0.2 \cdot 0.5 + 0.1\)</span></td>
+<td><span class="math inline">\(0.1649\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\hat{y} = \sigma(0.1649)\)</span></td>
+<td><span class="math inline">\(0.5411\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\mathcal{L} = \tfrac12 (0 - 0.5411)^2\)</span></td>
+<td><span class="math inline">\(0.1464\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="paso-hacia-atrás" class="level4" data-number="2.5.6.2">
+<h4 data-number="2.5.6.2" class="anchored" data-anchor-id="paso-hacia-atrás"><span class="header-section-number">2.5.6.2</span> Paso hacia atrás</h4>
+<p>Empezamos calculando el error de la capa de salida y los gradientes de sus pesos.</p>
+<div id="tbl-xor-atras-salida" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-xor-atras-salida-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.15: Paso hacia atrás en la capa de salida.
+</figcaption>
+<div aria-describedby="tbl-xor-atras-salida-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Cálculo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(\delta^{(2)} = (\hat{y} - y)\,\hat{y}(1-\hat{y}) = 0.5411 \cdot 0.2483\)</span></td>
+<td><span class="math inline">\(0.1344\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\partial\mathcal{L}/\partial w^{(2)}_{11} = \delta^{(2)} h_1 = 0.1344 \cdot 0.5498\)</span></td>
+<td><span class="math inline">\(0.0739\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\partial\mathcal{L}/\partial w^{(2)}_{12} = \delta^{(2)} h_2 = 0.1344 \cdot 0.5\)</span></td>
+<td><span class="math inline">\(0.0672\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\partial\mathcal{L}/\partial b^{(2)} = \delta^{(2)}\)</span></td>
+<td><span class="math inline">\(0.1344\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>A continuación propagamos el error a la capa oculta. Es importante usar los pesos <span class="math inline">\(w^{(2)}\)</span> <strong>antiguos</strong>, porque todos los gradientes deben calcularse en el mismo punto antes de actualizar ningún peso.</p>
+<div id="tbl-xor-atras-oculta" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-xor-atras-oculta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.16: Paso hacia atrás en la capa oculta.
+</figcaption>
+<div aria-describedby="tbl-xor-atras-oculta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Cálculo</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(\delta^{(1)}_1 = \delta^{(2)}\, w^{(2)}_{11}\, h_1(1-h_1) = 0.1344 \cdot 0.3 \cdot 0.2475\)</span></td>
+<td><span class="math inline">\(0.0100\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\delta^{(1)}_2 = \delta^{(2)}\, w^{(2)}_{12}\, h_2(1-h_2) = 0.1344 \cdot (-0.2) \cdot 0.25\)</span></td>
+<td><span class="math inline">\(-0.0067\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\partial\mathcal{L}/\partial w^{(1)}_{1k} = \delta^{(1)}_1 x_k\)</span>, <span class="math inline">\(\;\partial\mathcal{L}/\partial w^{(1)}_{2k} = \delta^{(1)}_2 x_k\)</span></td>
+<td><span class="math inline">\(0.0100\)</span>, <span class="math inline">\(\;-0.0067\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="actualización-de-los-pesos" class="level4" data-number="2.5.6.3">
+<h4 data-number="2.5.6.3" class="anchored" data-anchor-id="actualización-de-los-pesos"><span class="header-section-number">2.5.6.3</span> Actualización de los pesos</h4>
+<p>Por último, actualizamos cada peso con la regla <span class="math inline">\(w \leftarrow w - 0.5 \cdot \partial\mathcal{L}/\partial w\)</span>.</p>
+<div id="tbl-xor-actualizacion" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-xor-actualizacion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.17: Actualización de los pesos de la red 2–2–1.
+</figcaption>
+<div aria-describedby="tbl-xor-actualizacion-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 26%">
+<col style="width: 26%">
+<col style="width: 26%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Peso</th>
+<th style="text-align: right;">Antes</th>
+<th style="text-align: right;">Gradiente</th>
+<th style="text-align: right;">Después</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(w^{(2)}_{11}\)</span></td>
+<td style="text-align: right;">0.3000</td>
+<td style="text-align: right;">0.0739</td>
+<td style="text-align: right;">0.2631</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(w^{(2)}_{12}\)</span></td>
+<td style="text-align: right;">−0.2000</td>
+<td style="text-align: right;">0.0672</td>
+<td style="text-align: right;">−0.2336</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(b^{(2)}\)</span></td>
+<td style="text-align: right;">0.1000</td>
+<td style="text-align: right;">0.1344</td>
+<td style="text-align: right;">0.0328</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(w^{(1)}_{11}\)</span>, <span class="math inline">\(w^{(1)}_{12}\)</span></td>
+<td style="text-align: right;">0.2000, 0.4000</td>
+<td style="text-align: right;">0.0100</td>
+<td style="text-align: right;">0.1950, 0.3950</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(b^{(1)}_1\)</span></td>
+<td style="text-align: right;">−0.4000</td>
+<td style="text-align: right;">0.0100</td>
+<td style="text-align: right;">−0.4050</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(w^{(1)}_{21}\)</span>, <span class="math inline">\(w^{(1)}_{22}\)</span></td>
+<td style="text-align: right;">−0.3000, 0.1000</td>
+<td style="text-align: right;">−0.0067</td>
+<td style="text-align: right;">−0.2966, 0.1034</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(b^{(1)}_2\)</span></td>
+<td style="text-align: right;">0.2000</td>
+<td style="text-align: right;">−0.0067</td>
+<td style="text-align: right;">0.2034</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Con los nuevos pesos, la red da para el mismo ejemplo <span class="math inline">\(\hat{y} = 0.5148\)</span> y <span class="math inline">\(\mathcal{L} = 0.1325\)</span>: <strong>el coste ha bajado</strong> respecto al valor inicial de 0.1464. Si repetimos el proceso ejemplo a ejemplo con <span class="math inline">\(\eta = 0.5\)</span>, tras unas <strong>2 300 épocas</strong> la red da <span class="math inline">\(\hat{y} = (0.06,\ 0.92,\ 0.92,\ 0.10)\)</span> para las entradas <span class="math inline">\((0,0), (0,1), (1,0), (1,1)\)</span>, es decir, <strong>ha aprendido el XOR</strong>. Conviene advertir, no obstante, que con otros pesos iniciales la red puede quedarse atascada en un mínimo local, por lo que es recomendable probar varias semillas aleatorias.</p>
+<div id="exr-xor" class="theorem exercise">
+<p><span class="theorem-title"><strong>Ejercicio 2.2</strong></span> Calcula la actualización de los pesos para el ejemplo <span class="math inline">\(\mathbf{x} = (0, 1)\)</span>, <span class="math inline">\(y = 1\)</span> partiendo de los pesos iniciales del <a href="#exm-xor" class="quarto-xref">Ejemplo&nbsp;<span>2.4</span></a>.</p>
+</div>
+</section>
+</section>
+<section id="retropropagación-en-general" class="level3" data-number="2.5.7">
+<h3 data-number="2.5.7" class="anchored" data-anchor-id="retropropagación-en-general"><span class="header-section-number">2.5.7</span> Retropropagación en general</h3>
+<p>Todo lo anterior se generaliza sin dificultad a una red de <span class="math inline">\(L\)</span> capas con cualquier función de activación. En forma matricial, y denotando por <span class="math inline">\(\odot\)</span> el producto elemento a elemento, las ecuaciones de la retropropagación son</p>
+<p><span class="math display">\[
+\begin{aligned}
+\boldsymbol{\delta}^{(L)} &amp;= \nabla_{\hat{\mathbf{y}}}\mathcal{L} \odot f'^{(L)}(\mathbf{z}^{(L)}) \\
+\boldsymbol{\delta}^{(l)} &amp;= \big(W^{(l+1)}\big)^{\!\top} \boldsymbol{\delta}^{(l+1)} \odot f'^{(l)}(\mathbf{z}^{(l)}), \qquad l = L-1, \dots, 1 \\
+\frac{\partial \mathcal{L}}{\partial W^{(l)}} &amp;= \boldsymbol{\delta}^{(l)} \big(\mathbf{a}^{(l-1)}\big)^{\!\top},
+\qquad
+\frac{\partial \mathcal{L}}{\partial \mathbf{b}^{(l)}} = \boldsymbol{\delta}^{(l)}
+\end{aligned}
+\]</span></p>
+<p>De estas ecuaciones se desprenden varias consecuencias prácticas:</p>
+<ul>
+<li>El coste de calcular el gradiente es aproximadamente <strong>dos veces</strong> el del paso hacia delante, sea cual sea el número de pesos. Esta eficiencia es la que hizo posible entrenar redes grandes <span class="citation" data-cites="rumelhart1986">(<a href="references.html#ref-rumelhart1986" role="doc-biblioref">Rumelhart et&nbsp;al. 1986</a>)</span>.</li>
+<li>Los pesos deben inicializarse <strong>al azar</strong>: si todos fueran iguales, todas las neuronas ocultas de una capa recibirían el mismo error y aprenderían lo mismo (problema de la simetría).</li>
+<li>Si las derivadas <span class="math inline">\(f'\)</span> son pequeñas, los <span class="math inline">\(\delta\)</span> <strong>se desvanecen</strong> al bajar por las capas. Es el mismo problema que encontraremos en las redes recurrentes en el <a href="09-redes-neuronales-recurrentes.html" class="quarto-xref"><span>Capítulo 3</span></a>.</li>
+</ul>
+<p>Un tratamiento más detallado puede encontrarse en <span class="citation" data-cites="goodfellow2016">Goodfellow et&nbsp;al. (<a href="references.html#ref-goodfellow2016" role="doc-biblioref">2016</a>)</span>, sección 6.5.</p>
+</section>
+</section>
+<section id="sec-entrenamiento-practica" class="level2" data-number="2.6">
+<h2 data-number="2.6" class="anchored" data-anchor-id="sec-entrenamiento-practica"><span class="header-section-number">2.6</span> Entrenamiento en la práctica</h2>
+<p>El algoritmo de retropropagación nos da el gradiente, pero entrenar bien una red requiere tomar muchas otras decisiones: cada cuántos ejemplos se actualizan los pesos, durante cuánto tiempo se entrena, qué optimizador se usa y cómo se evita el sobreajuste.</p>
+<section id="formas-de-actualizar-los-pesos" class="level3" data-number="2.6.1">
+<h3 data-number="2.6.1" class="anchored" data-anchor-id="formas-de-actualizar-los-pesos"><span class="header-section-number">2.6.1</span> Formas de actualizar los pesos</h3>
+<p>En el ejemplo del XOR actualizábamos los pesos después de cada ejemplo, pero no es la única opción. En general, el gradiente se promedia sobre un conjunto <span class="math inline">\(B\)</span> de ejemplos antes de actualizar:</p>
+<p><span class="math display">\[
+\mathbf{g} = \frac{1}{|B|}\sum_{k \in B} \nabla_{\mathbf{w}} \mathcal{L}_k,
+\qquad
+\mathbf{w} \leftarrow \mathbf{w} - \eta\, \mathbf{g}.
+\]</span></p>
+<p>Según el tamaño de <span class="math inline">\(B\)</span> se distinguen tres modalidades.</p>
+<div id="tbl-lotes" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-lotes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.18: Formas de actualizar los pesos.
+</figcaption>
+<div aria-describedby="tbl-lotes-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Modalidad</th>
+<th><span class="math inline">\(\lvert B\rvert\)</span></th>
+<th>Pasos por época</th>
+<th>Características</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ejemplo a ejemplo (<em>online</em>)</td>
+<td>1</td>
+<td><span class="math inline">\(N\)</span></td>
+<td>Ruidoso y errático; no se puede paralelizar</td>
+</tr>
+<tr class="even">
+<td>Por lotes (<em>batch</em>)</td>
+<td><span class="math inline">\(N\)</span></td>
+<td>1</td>
+<td>Exacto y estable; lento con muchos datos</td>
+</tr>
+<tr class="odd">
+<td>Por minilotes (<em>mini-batch</em>)</td>
+<td>32–256</td>
+<td><span class="math inline">\(\lceil N/\lvert B\rvert \rceil\)</span></td>
+<td>Equilibrio; se puede paralelizar</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Los minilotes ofrecen el mejor equilibrio entre estabilidad y velocidad, y son la opción <strong>habitual</strong> en la práctica.</p>
+</section>
+<section id="cuántas-épocas" class="level3" data-number="2.6.2">
+<h3 data-number="2.6.2" class="anchored" data-anchor-id="cuántas-épocas"><span class="header-section-number">2.6.2</span> ¿Cuántas épocas?</h3>
+<p>Una <strong>época</strong> es una pasada completa por los datos de entrenamiento. No hay una fórmula para saber cuántas épocas hacen falta: se decide <strong>observando el error de validación</strong>. Como muestra la <a href="#fig-curvas-aprendizaje" class="quarto-xref">Figura&nbsp;<span>2.14</span></a>, el error de entrenamiento suele seguir bajando indefinidamente, mientras que el de validación deja de mejorar a partir de cierto momento y luego empieza a subir.</p>
+<div id="fig-curvas-aprendizaje" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-curvas-aprendizaje-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/curvas-aprendizaje.svg" class="img-fluid figure-img" style="width:50.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-curvas-aprendizaje-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.14: Curvas de aprendizaje: error de entrenamiento y de validación.
+</figcaption>
+</figure>
+</div>
+<p>La técnica de <strong>parada temprana</strong> (<em>early stopping</em>) consiste en detener el entrenamiento cuando el error de validación no mejora durante un número fijado de épocas, llamado <em>paciencia</em>, y quedarse con los mejores pesos encontrados. En la práctica se fija un número máximo de épocas alto (entre 100 y 1000) y se deja que sea la parada temprana la que decida cuándo parar.</p>
+</section>
+<section id="momentum" class="level3" data-number="2.6.3">
+<h3 data-number="2.6.3" class="anchored" data-anchor-id="momentum"><span class="header-section-number">2.6.3</span> Momentum</h3>
+<p>El gradiente descendente simple tiene un problema en los valles alargados de la función de coste: el gradiente apunta casi perpendicularmente al fondo del valle y el algoritmo zigzaguea de una pared a otra avanzando muy poco. El método del <strong>momentum</strong> <span class="citation" data-cites="polyak1964">(<a href="references.html#ref-polyak1964" role="doc-biblioref">Polyak 1964</a>)</span> corrige este comportamiento acumulando una especie de “velocidad” con los gradientes pasados. Si llamamos <span class="math inline">\(\mathbf{g}_t = \nabla\mathcal{L}(\boldsymbol{\theta}_{t-1})\)</span> al gradiente en el paso <span class="math inline">\(t\)</span>,</p>
+<p><span class="math display">\[
+\begin{aligned}
+\mathbf{v}_t &amp;= \beta\, \mathbf{v}_{t-1} + \mathbf{g}_t, \qquad \mathbf{v}_0 = \mathbf{0} \\
+\boldsymbol{\theta}_t &amp;= \boldsymbol{\theta}_{t-1} - \eta\, \mathbf{v}_t.
+\end{aligned}
+\]</span></p>
+<p>Desarrollando la recurrencia se obtiene <span class="math inline">\(\mathbf{v}_t = \mathbf{g}_t + \beta\,\mathbf{g}_{t-1} + \beta^2\,\mathbf{g}_{t-2} + \cdots\)</span>, es decir, una media exponencial de los gradientes pasados; el valor típico es <span class="math inline">\(\beta = 0.9\)</span>. Si los gradientes apuntan siempre en la misma dirección, el paso efectivo crece hasta <span class="math inline">\(\eta/(1-\beta) = 10\,\eta\)</span>; si cambian de signo, como ocurre en el zigzag, se <strong>cancelan</strong> y la oscilación se amortigua.</p>
+<p>La variante de <strong>Nesterov</strong> <span class="citation" data-cites="sutskever2013">(<a href="references.html#ref-sutskever2013" role="doc-biblioref">Sutskever et&nbsp;al. 2013</a>)</span> evalúa el gradiente en el punto adelantado <span class="math inline">\(\boldsymbol{\theta}_{t-1} - \eta\beta\,\mathbf{v}_{t-1}\)</span>, lo que le permite corregir la dirección antes.</p>
+</section>
+<section id="rmsprop" class="level3" data-number="2.6.4">
+<h3 data-number="2.6.4" class="anchored" data-anchor-id="rmsprop"><span class="header-section-number">2.6.4</span> RMSProp</h3>
+<p>Otra forma de mejorar el gradiente descendente es adaptar la tasa de aprendizaje <strong>de cada parámetro</strong> por separado. RMSProp (<em>Root Mean Square Propagation</em>), propuesto por <span class="citation" data-cites="hinton2012">Hinton et&nbsp;al. (<a href="references.html#ref-hinton2012" role="doc-biblioref">2012</a>)</span> en su curso <em>Neural Networks for Machine Learning</em>, divide el gradiente de cada parámetro por la magnitud reciente de ese gradiente (todas las operaciones son elemento a elemento):</p>
+<p><span class="math display">\[
+\begin{aligned}
+\mathbf{s}_t &amp;= \rho\, \mathbf{s}_{t-1} + (1-\rho)\, \mathbf{g}_t^2 \\
+\boldsymbol{\theta}_t &amp;= \boldsymbol{\theta}_{t-1} - \frac{\eta}{\sqrt{\mathbf{s}_t} + \varepsilon}\, \mathbf{g}_t
+\end{aligned}
+\]</span></p>
+<p>Aquí <span class="math inline">\(\mathbf{s}_t\)</span> es una media móvil exponencial del <strong>cuadrado</strong> del gradiente, de modo que <span class="math inline">\(\sqrt{\mathbf{s}_t}\)</span> es su raíz cuadrática media. Así, las direcciones con gradientes grandes reciben pasos <strong>pequeños</strong> y al revés, lo que iguala los avances en todas las direcciones. Los valores típicos son <span class="math inline">\(\rho = 0.9\)</span>, <span class="math inline">\(\eta = 10^{-3}\)</span> y <span class="math inline">\(\varepsilon \approx 10^{-7}\)</span>, un valor pequeño que evita dividir por cero.</p>
+</section>
+<section id="adam" class="level3" data-number="2.6.5">
+<h3 data-number="2.6.5" class="anchored" data-anchor-id="adam"><span class="header-section-number">2.6.5</span> Adam</h3>
+<p>El optimizador <strong>Adam</strong> (<em>Adaptive Moment Estimation</em>) <span class="citation" data-cites="kingma2015">(<a href="references.html#ref-kingma2015" role="doc-biblioref">Kingma y Ba 2015</a>)</span> combina las dos ideas anteriores: el momentum, que es una estimación del primer momento del gradiente, y RMSProp, que estima su segundo momento.</p>
+<p><span class="math display">\[
+\begin{aligned}
+\mathbf{m}_t &amp;= \beta_1\, \mathbf{m}_{t-1} + (1-\beta_1)\, \mathbf{g}_t &amp;&amp; \text{media del gradiente} \\
+\mathbf{v}_t &amp;= \beta_2\, \mathbf{v}_{t-1} + (1-\beta_2)\, \mathbf{g}_t^2 &amp;&amp; \text{media del gradiente al cuadrado} \\
+\hat{\mathbf{m}}_t &amp;= \frac{\mathbf{m}_t}{1-\beta_1^t}, \qquad \hat{\mathbf{v}}_t = \frac{\mathbf{v}_t}{1-\beta_2^t} &amp;&amp; \text{corrección del sesgo} \\
+\boldsymbol{\theta}_t &amp;= \boldsymbol{\theta}_{t-1} - \eta\, \frac{\hat{\mathbf{m}}_t}{\sqrt{\hat{\mathbf{v}}_t} + \varepsilon}
+\end{aligned}
+\]</span></p>
+<p>Los valores por defecto son <span class="math inline">\(\eta = 10^{-3}\)</span>, <span class="math inline">\(\beta_1 = 0.9\)</span>, <span class="math inline">\(\beta_2 = 0.999\)</span> y <span class="math inline">\(\varepsilon = 10^{-8}\)</span>.</p>
+<p>El paso de <strong>corrección del sesgo</strong> merece una explicación. Como las medias se inicializan con <span class="math inline">\(\mathbf{m}_0 = \mathbf{v}_0 = \mathbf{0}\)</span>, en los primeros pasos están sesgadas hacia 0. Por ejemplo, en <span class="math inline">\(t = 1\)</span> se tiene <span class="math inline">\(\mathbf{m}_1 = 0.1\,\mathbf{g}_1\)</span>, pero tras la corrección <span class="math inline">\(\hat{\mathbf{m}}_1 = \mathbf{g}_1\)</span>. Una consecuencia curiosa es que en el primer paso <span class="math inline">\(\boldsymbol{\theta}_1 \approx \boldsymbol{\theta}_0 - \eta\,\operatorname{sign}(\mathbf{g}_1)\)</span>: el tamaño del paso lo marca <span class="math inline">\(\eta\)</span> y no la escala del gradiente.</p>
+<p>Adam es el optimizador que se utiliza <strong>por defecto</strong> en la práctica. Su variante <strong>AdamW</strong> <span class="citation" data-cites="loshchilov2019">(<a href="references.html#ref-loshchilov2019" role="doc-biblioref">Loshchilov y Hutter 2019</a>)</span> separa la regularización L2 de la actualización adaptativa.</p>
+</section>
+<section id="comparación-de-trayectorias" class="level3" data-number="2.6.6">
+<h3 data-number="2.6.6" class="anchored" data-anchor-id="comparación-de-trayectorias"><span class="header-section-number">2.6.6</span> Comparación de trayectorias</h3>
+<p>La <a href="#fig-optimizadores" class="quarto-xref">Figura&nbsp;<span>2.15</span></a> compara las trayectorias de los distintos optimizadores durante quince pasos sobre la función <span class="math inline">\(\mathcal{L}(\boldsymbol\theta) = \tfrac12(\theta_1^2 + 10\,\theta_2^2)\)</span>, partiendo del punto <span class="math inline">\((-4.5,\ 1.6)\)</span>. Esta función forma un valle alargado en el que se aprecia bien el zigzag del gradiente descendente simple. Los hiperparámetros se han elegido a mano para ilustrar el comportamiento de cada método, <strong>no</strong> para comparar su rendimiento.</p>
+<div id="fig-optimizadores" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-optimizadores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/optimizadores.svg" class="img-fluid figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-optimizadores-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.15: Trayectorias de distintos optimizadores sobre un valle alargado.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="programar-la-tasa-de-aprendizaje" class="level3" data-number="2.6.7">
+<h3 data-number="2.6.7" class="anchored" data-anchor-id="programar-la-tasa-de-aprendizaje"><span class="header-section-number">2.6.7</span> Programar la tasa de aprendizaje</h3>
+<p>Además de adaptar la tasa de aprendizaje a cada parámetro, se puede <strong>reducir</strong> <span class="math inline">\(\eta\)</span> a lo largo del entrenamiento. La idea es dar pasos largos al principio para avanzar rápido y pasos cortos al final para afinar en el mínimo. Los programas más habituales son los siguientes.</p>
+<div id="tbl-programas-eta" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-programas-eta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.19: Programas de la tasa de aprendizaje.
+</figcaption>
+<div aria-describedby="tbl-programas-eta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Programa</th>
+<th>Fórmula</th>
+<th>Idea</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Por escalones</td>
+<td><span class="math inline">\(\eta_t = \eta_0\, \gamma^{\lfloor t/s \rfloor}\)</span></td>
+<td>Multiplicar por <span class="math inline">\(\gamma\)</span> (p.&nbsp;ej. 0.1) cada <span class="math inline">\(s\)</span> épocas</td>
+</tr>
+<tr class="even">
+<td>Exponencial</td>
+<td><span class="math inline">\(\eta_t = \eta_0\, e^{-k t}\)</span></td>
+<td>Decaimiento suave</td>
+</tr>
+<tr class="odd">
+<td>Coseno</td>
+<td><span class="math inline">\(\eta_t = \eta_{\min} + \tfrac12(\eta_0-\eta_{\min})\big(1+\cos\tfrac{\pi t}{T}\big)\)</span></td>
+<td>Baja despacio, luego rápido, luego despacio</td>
+</tr>
+<tr class="even">
+<td>Por meseta</td>
+<td>Dividir <span class="math inline">\(\eta\)</span> cuando la validación se estanca</td>
+<td>Se adapta a la marcha del entrenamiento</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="el-sobreajuste" class="level3" data-number="2.6.8">
+<h3 data-number="2.6.8" class="anchored" data-anchor-id="el-sobreajuste"><span class="header-section-number">2.6.8</span> El sobreajuste</h3>
+<p>Una red que aprende demasiado bien los datos de entrenamiento no es necesariamente una buena red.</p>
+<div id="def-sobreajuste" class="theorem definition">
+<p><span class="theorem-title"><strong>Definición 2.4 (Sobreajuste)</strong></span> Un modelo está <em>sobreajustado</em> cuando aprende el <strong>ruido</strong> de los datos de entrenamiento en lugar del patrón general: su error de entrenamiento es bajo y su error en datos nuevos, alto.</p>
+</div>
+<p>La <a href="#fig-sobreajuste" class="quarto-xref">Figura&nbsp;<span>2.16</span></a> ilustra el fenómeno. Las redes neuronales tienen muchísimos parámetros y son, por tanto, muy propensas al sobreajuste, y más aún cuando se trabaja con series financieras, que suelen ser cortas y ruidosas.</p>
+<div id="fig-sobreajuste" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sobreajuste-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/sobreajuste.svg" class="img-fluid figure-img" style="width:80.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sobreajuste-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.16: Modelo con buen ajuste frente a modelo sobreajustado.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="técnicas-para-evitar-el-sobreajuste" class="level3" data-number="2.6.9">
+<h3 data-number="2.6.9" class="anchored" data-anchor-id="técnicas-para-evitar-el-sobreajuste"><span class="header-section-number">2.6.9</span> Técnicas para evitar el sobreajuste</h3>
+<p>Existen muchas técnicas para combatir el sobreajuste. La siguiente tabla recoge las más habituales.</p>
+<div id="tbl-sobreajuste" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-sobreajuste-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.20: Técnicas para evitar el sobreajuste.
+</figcaption>
+<div aria-describedby="tbl-sobreajuste-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Técnica</th>
+<th>En qué consiste</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Más datos</strong> o aumento de datos</td>
+<td>Más ejemplos distintos; en imágenes, giros y recortes</td>
+</tr>
+<tr class="even">
+<td><strong>Reducir la capacidad</strong></td>
+<td>Menos capas o neuronas</td>
+</tr>
+<tr class="odd">
+<td><strong>Regularización L2</strong> (<em>weight decay</em>)</td>
+<td><span class="math inline">\(\mathcal{L} + \tfrac{\lambda}{2}\sum w^2\)</span>, que da <span class="math inline">\(w \leftarrow (1-\eta\lambda)\,w - \eta\,\tfrac{\partial\mathcal{L}}{\partial w}\)</span>: encoge los pesos</td>
+</tr>
+<tr class="even">
+<td><strong>Regularización L1</strong></td>
+<td><span class="math inline">\(\mathcal{L} + \lambda\sum \lvert w\rvert\)</span>: lleva muchos pesos a cero</td>
+</tr>
+<tr class="odd">
+<td><strong>Dropout</strong></td>
+<td>Apagar neuronas al azar al entrenar</td>
+</tr>
+<tr class="even">
+<td><strong>Parada temprana</strong></td>
+<td>Parar cuando empeora la validación</td>
+</tr>
+<tr class="odd">
+<td><strong>Normalización por lotes</strong></td>
+<td>Normaliza las activaciones; regulariza un poco</td>
+</tr>
+<tr class="even">
+<td><strong>Conjuntos de modelos</strong></td>
+<td>Promediar varias redes (distintas semillas)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Todas estas técnicas tienen hiperparámetros que se ajustan con un conjunto de <strong>validación</strong>, nunca con el de test.</p>
+</section>
+<section id="dropout" class="level3" data-number="2.6.10">
+<h3 data-number="2.6.10" class="anchored" data-anchor-id="dropout"><span class="header-section-number">2.6.10</span> Dropout</h3>
+<p>De todas las técnicas anteriores, el <em>dropout</em> <span class="citation" data-cites="srivastava2014">(<a href="references.html#ref-srivastava2014" role="doc-biblioref">Srivastava et&nbsp;al. 2014</a>)</span> es la más específica de las redes neuronales. En cada paso de entrenamiento, cada neurona se <strong>apaga</strong> con probabilidad <span class="math inline">\(p\)</span> (típicamente entre 0.2 y 0.5), como se ilustra en la <a href="#fig-dropout" class="quarto-xref">Figura&nbsp;<span>2.17</span></a>. Las neuronas que quedan activas se escalan por <span class="math inline">\(1/(1-p)\)</span> (<em>inverted dropout</em>) para que la magnitud de la señal no cambie, y en la predicción se usan <strong>todas</strong> las neuronas.</p>
+<div id="fig-dropout" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dropout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/dropout.svg" class="img-fluid figure-img" style="width:50.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dropout-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.17: Dropout: en cada paso de entrenamiento se apagan neuronas al azar.
+</figcaption>
+</figure>
+</div>
+<p>El efecto es que ninguna neurona puede depender de otra concreta, lo que obliga a la red a aprender representaciones más robustas. Puede interpretarse como un promedio de muchas subredes distintas. El capítulo 7 de <span class="citation" data-cites="goodfellow2016">Goodfellow et&nbsp;al. (<a href="references.html#ref-goodfellow2016" role="doc-biblioref">2016</a>)</span> trata en detalle esta y otras técnicas de regularización.</p>
+</section>
+</section>
+<section id="diferenciación-automática" class="level2" data-number="2.7">
+<h2 data-number="2.7" class="anchored" data-anchor-id="diferenciación-automática"><span class="header-section-number">2.7</span> Diferenciación automática</h2>
+<section id="cómo-calcula-el-ordenador-las-derivadas" class="level3" data-number="2.7.1">
+<h3 data-number="2.7.1" class="anchored" data-anchor-id="cómo-calcula-el-ordenador-las-derivadas"><span class="header-section-number">2.7.1</span> ¿Cómo calcula el ordenador las derivadas?</h3>
+<p>Hasta ahora hemos calculado las derivadas a mano, aplicando la regla de la cadena. Las bibliotecas de aprendizaje profundo, sin embargo, permiten definir redes arbitrarias y obtienen sus gradientes automáticamente. ¿Cómo lo hacen? Hay tres formas de que un ordenador calcule derivadas.</p>
+<div id="tbl-derivadas" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-derivadas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.21: Formas de calcular derivadas con un ordenador.
+</figcaption>
+<div aria-describedby="tbl-derivadas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Método</th>
+<th>Idea</th>
+<th>Problema</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Numérica</strong></td>
+<td><span class="math inline">\(\dfrac{f(x+h) - f(x)}{h}\)</span></td>
+<td>Errores de redondeo y truncamiento; una evaluación por variable</td>
+</tr>
+<tr class="even">
+<td><strong>Simbólica</strong></td>
+<td>Manipular la fórmula (como Mathematica)</td>
+<td>Las expresiones crecen sin control</td>
+</tr>
+<tr class="odd">
+<td><strong>Automática</strong></td>
+<td>Aplicar la regla de la cadena a cada <strong>operación elemental</strong> del programa</td>
+<td>Ninguno: es exacta y barata</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>La diferenciación automática (AD, del inglés <em>automatic differentiation</em>) es la técnica en la que se basa el entrenamiento de las redes neuronales. Tiene dos modos: <strong>hacia delante</strong> (<em>forward</em>) e <strong>inverso</strong> (<em>reverse</em>).</p>
+</section>
+<section id="el-grafo-computacional" class="level3" data-number="2.7.2">
+<h3 data-number="2.7.2" class="anchored" data-anchor-id="el-grafo-computacional"><span class="header-section-number">2.7.2</span> El grafo computacional</h3>
+<p>La diferenciación automática parte de una observación sencilla: todo programa que calcula una función es una composición de operaciones elementales, cuyas derivadas son conocidas. Consideremos, por ejemplo, la función</p>
+<p><span class="math display">\[
+f(x_1, x_2) = \ln x_1 + x_1 x_2 - \sin x_2.
+\]</span></p>
+<p>Su evaluación puede descomponerse en una secuencia de variables intermedias, cada una obtenida con una sola operación, que forman el grafo computacional de la <a href="#fig-grafo-computacional" class="quarto-xref">Figura&nbsp;<span>2.18</span></a>.</p>
+<div id="tbl-grafo" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-grafo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.22: Descomposición de <span class="math inline">\(f\)</span> en operaciones elementales.
+</figcaption>
+<div aria-describedby="tbl-grafo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th>Operación</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(v_1,\ v_2\)</span></td>
+<td><span class="math inline">\(x_1,\ x_2\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(v_3,\ v_4\)</span></td>
+<td><span class="math inline">\(\ln v_1,\ v_1 v_2\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(v_5\)</span></td>
+<td><span class="math inline">\(\sin v_2\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(v_6,\ v_7\)</span></td>
+<td><span class="math inline">\(v_3 + v_4,\ v_6 - v_5\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="fig-grafo-computacional" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-grafo-computacional-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="img/08-redes-neuronales-feed-forward/grafo-computacional.svg" class="img-fluid figure-img" style="width:60.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-grafo-computacional-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2.18: Grafo computacional de <span class="math inline">\(f(x_1, x_2) = \ln x_1 + x_1 x_2 - \sin x_2\)</span>.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="modo-hacia-delante" class="level3" data-number="2.7.3">
+<h3 data-number="2.7.3" class="anchored" data-anchor-id="modo-hacia-delante"><span class="header-section-number">2.7.3</span> Modo hacia delante</h3>
+<p>En el modo hacia delante, junto a cada valor <span class="math inline">\(v_i\)</span> se calcula su <strong>tangente</strong> <span class="math inline">\(\dot{v}_i = \partial v_i / \partial x_1\)</span>, aplicando la regla de la cadena <strong>en el mismo orden</strong> que la evaluación. Para derivar respecto a <span class="math inline">\(x_1\)</span> se parte de la semilla <span class="math inline">\(\dot{x}_1 = 1\)</span>, <span class="math inline">\(\dot{x}_2 = 0\)</span>.</p>
+<div id="exm-ad-forward" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 2.5</strong></span> La siguiente tabla calcula <span class="math inline">\(f\)</span> y <span class="math inline">\(\partial f/\partial x_1\)</span> en el punto <span class="math inline">\((x_1, x_2) = (2, 5)\)</span> con el modo hacia delante.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 21%">
+<col style="width: 28%">
+<col style="width: 21%">
+<col style="width: 28%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Valor</th>
+<th style="text-align: right;"></th>
+<th>Tangente</th>
+<th style="text-align: right;"></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(v_1 = x_1\)</span></td>
+<td style="text-align: right;">2</td>
+<td><span class="math inline">\(\dot{v}_1 = 1\)</span></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(v_2 = x_2\)</span></td>
+<td style="text-align: right;">5</td>
+<td><span class="math inline">\(\dot{v}_2 = 0\)</span></td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(v_3 = \ln v_1\)</span></td>
+<td style="text-align: right;">0.693</td>
+<td><span class="math inline">\(\dot{v}_3 = \dot{v}_1 / v_1\)</span></td>
+<td style="text-align: right;">0.5</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(v_4 = v_1 v_2\)</span></td>
+<td style="text-align: right;">10</td>
+<td><span class="math inline">\(\dot{v}_4 = \dot{v}_1 v_2 + v_1 \dot{v}_2\)</span></td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(v_5 = \sin v_2\)</span></td>
+<td style="text-align: right;">−0.959</td>
+<td><span class="math inline">\(\dot{v}_5 = \cos(v_2)\, \dot{v}_2\)</span></td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(v_6 = v_3 + v_4\)</span></td>
+<td style="text-align: right;">10.693</td>
+<td><span class="math inline">\(\dot{v}_6 = \dot{v}_3 + \dot{v}_4\)</span></td>
+<td style="text-align: right;">5.5</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(v_7 = v_6 - v_5\)</span></td>
+<td style="text-align: right;">11.652</td>
+<td><span class="math inline">\(\dot{v}_7 = \dot{v}_6 - \dot{v}_5\)</span></td>
+<td style="text-align: right;"><strong>5.5</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Podemos comprobar el resultado derivando directamente: <span class="math inline">\(\partial f / \partial x_1 = 1/x_1 + x_2 = 0.5 + 5 = 5.5\)</span>.</p>
+</div>
+<section id="números-duales" class="level4" data-number="2.7.3.1">
+<h4 data-number="2.7.3.1" class="anchored" data-anchor-id="números-duales"><span class="header-section-number">2.7.3.1</span> Números duales</h4>
+<p>Una forma elegante de implementar el modo hacia delante es mediante los números duales. Un número dual es una expresión de la forma <span class="math inline">\(a + b\,\varepsilon\)</span> con <span class="math inline">\(\varepsilon^2 = 0\)</span>, y tiene la propiedad de que <span class="math inline">\(f(a + b\,\varepsilon) = f(a) + f'(a)\,b\,\varepsilon\)</span>; es decir, <strong>lleva la derivada consigo</strong>. Las operaciones con números duales son:</p>
+<ul>
+<li>Suma: <span class="math inline">\((a + b\,\varepsilon) + (c + d\,\varepsilon) = (a + c) + (b + d)\,\varepsilon\)</span>.</li>
+<li>Producto: <span class="math inline">\((a + b\,\varepsilon)(c + d\,\varepsilon) = ac + (ad + bc)\,\varepsilon\)</span>, que no es otra cosa que la regla del producto.</li>
+<li>Funciones: por ejemplo, <span class="math inline">\(\ln(a + b\,\varepsilon) = \ln a + \dfrac{b}{a}\,\varepsilon\)</span> y <span class="math inline">\(\sin(a + b\,\varepsilon) = \sin a + b\cos a\,\varepsilon\)</span>.</li>
+</ul>
+<p>Si evaluamos <span class="math inline">\(f\)</span> en <span class="math inline">\(x_1 = 2 + 1\,\varepsilon\)</span> (la semilla) y <span class="math inline">\(x_2 = 5 + 0\,\varepsilon\)</span>, obtenemos</p>
+<p><span class="math display">\[
+f = \ln(2 + \varepsilon) + (2 + \varepsilon)(5) - \sin 5
+= \underbrace{11.652}_{f(2,5)} + \underbrace{5.5}_{\partial f/\partial x_1}\,\varepsilon.
+\]</span></p>
+<p>Basta, por tanto, con redefinir las operaciones elementales para que trabajen con números duales: la parte dual de cada valor es su tangente <span class="math inline">\(\dot{v}_i\)</span>.</p>
+</section>
+</section>
+<section id="modo-inverso" class="level3" data-number="2.7.4">
+<h3 data-number="2.7.4" class="anchored" data-anchor-id="modo-inverso"><span class="header-section-number">2.7.4</span> Modo inverso</h3>
+<p>El modo inverso procede de otra manera. Primero se evalúa toda la función hacia delante, guardando los valores intermedios; después se calculan los <strong>adjuntos</strong> <span class="math inline">\(\bar{v}_i = \partial f / \partial v_i\)</span> <strong>hacia atrás</strong>, empezando por <span class="math inline">\(\bar{v}_7 = 1\)</span>.</p>
+<div id="exm-ad-reverse" class="theorem example">
+<p><span class="theorem-title"><strong>Ejemplo 2.6</strong></span> Para la misma función y el mismo punto, los adjuntos son:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 42%">
+<col style="width: 57%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Adjunto</th>
+<th style="text-align: right;">Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(\bar{v}_7 = 1\)</span></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\bar{v}_6 = \bar{v}_7\)</span>, <span class="math inline">\(\quad \bar{v}_5 = -\bar{v}_7\)</span></td>
+<td style="text-align: right;">1, <span class="math inline">\(\;-1\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\bar{v}_4 = \bar{v}_6\)</span>, <span class="math inline">\(\quad \bar{v}_3 = \bar{v}_6\)</span></td>
+<td style="text-align: right;">1, <span class="math inline">\(\;1\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\bar{v}_2 = \bar{v}_4\, v_1 + \bar{v}_5 \cos v_2 = 2 - 0.284\)</span></td>
+<td style="text-align: right;"><strong>1.716</strong></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\bar{v}_1 = \bar{v}_4\, v_2 + \bar{v}_3 / v_1 = 5 + 0.5\)</span></td>
+<td style="text-align: right;"><strong>5.5</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A diferencia del modo hacia delante, un solo recorrido hacia atrás proporciona <strong>las dos</strong> derivadas parciales a la vez. Si se compara con la retropropagación, se reconoce el mismo esquema: los adjuntos son los términos de error <span class="math inline">\(\delta\)</span>.</p>
+</section>
+<section id="modo-hacia-delante-frente-a-modo-inverso" class="level3" data-number="2.7.5">
+<h3 data-number="2.7.5" class="anchored" data-anchor-id="modo-hacia-delante-frente-a-modo-inverso"><span class="header-section-number">2.7.5</span> Modo hacia delante frente a modo inverso</h3>
+<p>Para una función <span class="math inline">\(f: \mathbb{R}^n \to \mathbb{R}^m\)</span>, las diferencias entre los dos modos se resumen en la siguiente tabla.</p>
+<div id="tbl-ad-modos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-ad-modos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabla&nbsp;2.23: Comparación de los modos de la diferenciación automática.
+</figcaption>
+<div aria-describedby="tbl-ad-modos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Modo <em>forward</em></th>
+<th>Modo <em>reverse</em></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Sentido</td>
+<td>El de la evaluación</td>
+<td>El inverso</td>
+</tr>
+<tr class="even">
+<td>Un recorrido calcula</td>
+<td>Una <strong>columna</strong> del jacobiano: todas las salidas respecto a una entrada</td>
+<td>Una <strong>fila</strong> del jacobiano: una salida respecto a todas las entradas</td>
+</tr>
+<tr class="odd">
+<td>Recorridos para el jacobiano</td>
+<td><span class="math inline">\(n\)</span></td>
+<td><span class="math inline">\(m\)</span></td>
+</tr>
+<tr class="even">
+<td>Memoria</td>
+<td>Poca</td>
+<td>Guarda los valores intermedios</td>
+</tr>
+<tr class="odd">
+<td>Conviene cuando</td>
+<td><span class="math inline">\(n \ll m\)</span></td>
+<td><span class="math inline">\(n \gg m\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Una red neuronal tiene <strong>millones de parámetros</strong> y <strong>un solo coste</strong>, así que el modo inverso es mucho más barato. Con un millón de pesos, el modo hacia delante necesitaría un millón de recorridos para obtener el gradiente, mientras que el modo inverso necesita <strong>uno</strong>, a cambio de guardar los valores intermedios. Por eso <strong>la retropropagación no es otra cosa que la diferenciación automática en modo inverso aplicada al coste</strong>. El modo hacia delante sigue siendo útil cuando hay pocas entradas, por ejemplo para calcular la sensibilidad de un precio respecto a unos pocos parámetros. Para profundizar en el tema pueden consultarse <span class="citation" data-cites="baydin2018">Baydin et&nbsp;al. (<a href="references.html#ref-baydin2018" role="doc-biblioref">2018</a>)</span> y <span class="citation" data-cites="griewank2008">Griewank y Walther (<a href="references.html#ref-griewank2008" role="doc-biblioref">2008</a>)</span>.</p>
+</section>
+</section>
+<section id="resumen" class="level2" data-number="2.8">
+<h2 data-number="2.8" class="anchored" data-anchor-id="resumen"><span class="header-section-number">2.8</span> Resumen</h2>
+<p>A lo largo de este capítulo hemos construido los fundamentos de las redes neuronales:</p>
+<ul>
+<li>Una <strong>neurona</strong> calcula una suma ponderada de sus entradas y le aplica una <strong>función de activación</strong> no lineal.</li>
+<li>Apilando neuronas en <strong>capas</strong> se obtiene una red capaz de aproximar cualquier función.</li>
+<li>La <strong>capa de salida</strong> y la <strong>función de coste</strong> dependen del problema (regresión o clasificación).</li>
+<li>La red se entrena con <strong>gradiente descendente</strong>, y la <strong>retropropagación</strong>, que es la diferenciación automática en modo inverso, calcula el gradiente de forma eficiente.</li>
+<li>Los <strong>minilotes</strong>, el optimizador <strong>Adam</strong> y la <strong>parada temprana</strong> son la configuración habitual; el <strong>dropout</strong> y la regularización <strong>L2</strong> combaten el sobreajuste.</li>
+</ul>
+<p>Todas estas redes tratan cada ejemplo de forma independiente. ¿Qué ocurre cuando los datos forman una <strong>secuencia</strong> y el orden importa? Esa es la pregunta que responde el <a href="09-redes-neuronales-recurrentes.html" class="quarto-xref"><span>Capítulo 3</span></a>.</p>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
+<div id="ref-baydin2018" class="csl-entry" role="listitem">
+Baydin, Atılım Güneş, Barak A. Pearlmutter, Alexey Andreyevich Radul, y Jeffrey Mark Siskind. 2018. <span>«Automatic Differentiation in Machine Learning: a Survey»</span>. <em>Journal of Machine Learning Research</em> 18 (153): 1-43. <a href="https://jmlr.org/papers/v18/17-468.html">https://jmlr.org/papers/v18/17-468.html</a>.
+</div>
+<div id="ref-breiman1984" class="csl-entry" role="listitem">
+Breiman, Leo, Jerome H. Friedman, Richard A. Olshen, y Charles J. Stone. 1984. <em>Classification and Regression Trees</em>. Wadsworth.
+</div>
+<div id="ref-cybenko1989" class="csl-entry" role="listitem">
+Cybenko, George. 1989. <span>«Approximation by superpositions of a sigmoidal function»</span>. <em>Mathematics of Control, Signals and Systems</em> 2: 303-14.
+</div>
+<div id="ref-gneiting2007" class="csl-entry" role="listitem">
+Gneiting, Tilmann, y Adrian E. Raftery. 2007. <span>«Strictly proper scoring rules, prediction, and estimation»</span>. <em>Journal of the American Statistical Association</em> 102 (477): 359-78.
+</div>
+<div id="ref-goodfellow2016" class="csl-entry" role="listitem">
+Goodfellow, Ian, Yoshua Bengio, y Aaron Courville. 2016. <em>Deep Learning</em>. MIT Press. <a href="https://www.deeplearningbook.org">https://www.deeplearningbook.org</a>.
+</div>
+<div id="ref-griewank2008" class="csl-entry" role="listitem">
+Griewank, Andreas, y Andrea Walther. 2008. <em>Evaluating Derivatives: Principles and Techniques of Algorithmic Differentiation</em>. 2.ª ed. SIAM.
+</div>
+<div id="ref-hinton2012" class="csl-entry" role="listitem">
+Hinton, Geoffrey, Nitish Srivastava, y Kevin Swersky. 2012. <em>Neural Networks for Machine Learning, lección 6e</em>. Curso en línea, Coursera.
+</div>
+<div id="ref-hornik1991" class="csl-entry" role="listitem">
+Hornik, Kurt. 1991. <span>«Approximation capabilities of multilayer feedforward networks»</span>. <em>Neural Networks</em> 4 (2): 251-57.
+</div>
+<div id="ref-kingma2015" class="csl-entry" role="listitem">
+Kingma, Diederik P., y Jimmy Ba. 2015. <span>«Adam: A Method for Stochastic Optimization»</span>. <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1412.6980">https://arxiv.org/abs/1412.6980</a>.
+</div>
+<div id="ref-loshchilov2019" class="csl-entry" role="listitem">
+Loshchilov, Ilya, y Frank Hutter. 2019. <span>«Decoupled Weight Decay Regularization»</span>. <em>International Conference on Learning Representations (ICLR)</em>.
+</div>
+<div id="ref-mcculloch1943" class="csl-entry" role="listitem">
+McCulloch, Warren S., y Walter Pitts. 1943. <span>«A logical calculus of the ideas immanent in nervous activity»</span>. <em>Bulletin of Mathematical Biophysics</em> 5: 115-33.
+</div>
+<div id="ref-nielsen2015" class="csl-entry" role="listitem">
+Nielsen, Michael. 2015. <em>Neural Networks and Deep Learning</em>. Determination Press. <a href="http://neuralnetworksanddeeplearning.com">http://neuralnetworksanddeeplearning.com</a>.
+</div>
+<div id="ref-polyak1964" class="csl-entry" role="listitem">
+Polyak, Boris T. 1964. <span>«Some methods of speeding up the convergence of iteration methods»</span>. <em>USSR Computational Mathematics and Mathematical Physics</em> 4 (5): 1-17.
+</div>
+<div id="ref-rosenblatt1958" class="csl-entry" role="listitem">
+Rosenblatt, Frank. 1958. <span>«The perceptron: a probabilistic model for information storage and organization in the brain»</span>. <em>Psychological Review</em> 65 (6): 386-408.
+</div>
+<div id="ref-rumelhart1986" class="csl-entry" role="listitem">
+Rumelhart, David E., Geoffrey E. Hinton, y Ronald J. Williams. 1986. <span>«Learning representations by back-propagating errors»</span>. <em>Nature</em> 323: 533-36.
+</div>
+<div id="ref-srivastava2014" class="csl-entry" role="listitem">
+Srivastava, Nitish, Geoffrey Hinton, Alex Krizhevsky, Ilya Sutskever, y Ruslan Salakhutdinov. 2014. <span>«Dropout: A Simple Way to Prevent Neural Networks from Overfitting»</span>. <em>Journal of Machine Learning Research</em> 15: 1929-58.
+</div>
+<div id="ref-sutskever2013" class="csl-entry" role="listitem">
+Sutskever, Ilya, James Martens, George Dahl, y Geoffrey Hinton. 2013. <span>«On the importance of initialization and momentum in deep learning»</span>. <em>Proceedings of the 30th International Conference on Machine Learning (ICML)</em>.
+</div>
+</div>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const a = window.document.createElement('a');
+      a.classList.add('top-right');
+      a.classList.add('quarto-color-scheme-toggle');
+      a.href = "";
+      a.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      a.appendChild(i);
+      window.document.body.appendChild(a);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiada");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiada");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./01-introduccion.html" class="pagination-link" aria-label="Introducción al aprendizaje automático">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Introducción al aprendizaje automático</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./09-redes-neuronales-recurrentes.html" class="pagination-link" aria-label="Redes neuronales recurrentes">
+        <span class="nav-page-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Redes neuronales recurrentes</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/asalber/aprendizaje-automatico-manual/edit/main/08-redes-neuronales-feed-forward.qmd" class="toc-action"><i class="bi bi-github"></i>Editar esta página</a></li><li><a href="https://github.com/asalber/aprendizaje-automatico-manual/issues/new" class="toc-action"><i class="bi empty"></i>Informar de un problema</a></li></ul></div></div></div></footer></body></html>
