@@ -4,7 +4,7 @@
     "href": "index.html",
     "title": "Manual de Aprendizaje Automático",
     "section": "",
-    "text": "Prefacio\n¡Bienvenida/os al manual de Aprendizaje Automático!\nEste libro es una introducción al aprendizaje automático con especial atención a las redes neuronales y a su aplicación al análisis de series temporales, en particular las financieras. Nace a partir de las presentaciones del curso de aprendizaje automático, cuyas diapositivas se han convertido aquí en un texto continuo, pensado para leerse con calma y servir de referencia.\nEl libro está organizado en los siguientes capítulos:\nPara seguir el libro conviene tener nociones básicas de cálculo (derivadas y regla de la cadena), álgebra lineal (vectores y matrices) y estadística.",
+    "text": "Prefacio\n¡Bienvenida/os al manual de Aprendizaje Automático!\nEste libro es una introducción al aprendizaje automático, tanto supervisado como no supervisado. Se centra en los aspectos matemáticos de los algoritmos más utilizados e incluye ejemplos sencillos para entenderlos.\nEl libro está organizado en los siguientes capítulos:\nPara seguir el libro conviene tener nociones básicas de cálculo (derivadas y regla de la cadena), álgebra lineal (vectores y matrices) y estadística.",
     "crumbs": [
       "Prefacio"
     ]

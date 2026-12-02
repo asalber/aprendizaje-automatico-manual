@@ -6,7 +6,7 @@ lang: es
 
 ¡Bienvenida/os al manual de Aprendizaje Automático!
 
-Este libro es una introducción al aprendizaje automático con especial atención a las redes neuronales y a su aplicación al análisis de series temporales, en particular las financieras. Nace a partir de las [presentaciones del curso de aprendizaje automático](https://github.com/asalber/aprendizaje-automatico-presentacion), cuyas diapositivas se han convertido aquí en un texto continuo, pensado para leerse con calma y servir de referencia.
+Este libro es una introducción al aprendizaje automático, tanto supervisado como no supervisado. Se centra en los aspectos  matemáticos de los algoritmos más utilizados e incluye ejemplos sencillos para entenderlos.
 
 El libro está organizado en los siguientes capítulos:
 
