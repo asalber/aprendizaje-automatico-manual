@@ -1,0 +1,145 @@
+---
+lang: es
+---
+
+# Introducción al aprendizaje automático {#sec-introduccion}
+
+Antes de hablar de algoritmos y redes neuronales conviene detenerse en una pregunta aparentemente sencilla: ¿qué significa que una máquina _aprenda_? En este capítulo partimos del concepto cotidiano de aprendizaje, llegamos a una definición operativa de aprendizaje automático y vemos qué decisiones hay que tomar para diseñar un sistema capaz de aprender.
+
+## ¿Qué es el aprendizaje?
+
+En el lenguaje corriente la palabra _aprendizaje_ tiene varios significados.
+
+:::{#def-aprendizaje}
+## Aprendizaje
+Aprender puede significar:
+
+- Adquirir o intentar adquirir conocimiento o la capacidad de hacer algo.
+- Asistir a un curso u otra actividad educativa.
+- Aprovechar una mala experiencia.
+- Mejorar, posiblemente siguiendo instrucciones.
+- Enterarse, informarse o descubrir algo.
+:::
+
+Si nos quedamos con lo esencial, el aprendizaje tiene que ver con dos cosas: ganar conocimiento, comprensión o habilidad, y modificar una tendencia de comportamiento para mejorar. En ambos casos el motor del cambio es el mismo: la **experiencia**.
+
+## ¿Qué es el aprendizaje automático?
+
+A lo largo de la historia de la informática se han propuesto muchas definiciones informales de lo que significa que una máquina aprenda:
+
+- Modificación de una tendencia de comportamiento mediante la experiencia (Webster, 1984).
+- Una máquina que aprende es cualquier dispositivo cuyas acciones se ven influenciadas por experiencias pasadas (Nilsson, 1965).
+- Cualquier cambio en un sistema que le permita realizar mejor una tarea la segunda vez o en otra tarea similar (Simon, 1983).
+- Mejora en la habilidad para procesar información como resultado del procesamiento de información (Tanimoto, 1990).
+
+Todas comparten una misma idea, que podemos resumir así: una máquina aprende cuando **modifica su estructura, programa o datos de tal forma que mejora su rendimiento futuro esperado**.
+
+### ¿Puede una máquina aprender?
+
+La pregunta deja de parecer abstracta en cuanto pensamos en tareas concretas. ¿Puede una máquina aprender a conducir un coche, a diagnosticar una enfermedad, a jugar al ajedrez, a reconocer caras, escritura a mano o palabras habladas, o a predecir el tiempo? Hoy sabemos que sí, al menos en buena medida, y que lo hace de una forma parecida a la nuestra: a partir de la experiencia.
+
+Los seres humanos utilizamos principalmente cuatro tipos de razonamiento:
+
+- **Deductivo:** de las reglas a los hechos.
+- **Inductivo:** de los hechos a las reglas.
+- **Abductivo:** una combinación de los dos anteriores.
+- **Por analogía:** de unos hechos a otros hechos parecidos.
+
+El aprendizaje automático se apoya sobre todo en el razonamiento inductivo: a partir de muchos casos particulares, la máquina extrae una regla general. Dicho de otro modo, **las máquinas aprenden de hechos o ejemplos**.
+
+### ¿Por qué deberían aprender las máquinas?
+
+Si podemos programar una máquina para que haga algo, ¿por qué molestarnos en que lo aprenda? Hay varias razones de peso:
+
+- Algunas tareas no se pueden definir bien salvo mediante ejemplos. Es difícil escribir las reglas que distinguen una cara de otra, pero es fácil mostrar miles de fotografías etiquetadas.
+- A menudo hay relaciones importantes ocultas en grandes cantidades de datos que solo pueden descubrirse de forma automática (minería de datos).
+- Algunas especificaciones del sistema pueden no conocerse por completo en el momento de diseñarlo.
+- La cantidad de conocimiento disponible puede ser demasiado grande para codificarla explícitamente.
+- Los entornos cambian con el tiempo y las máquinas deben adaptarse a ellos.
+- Por último, construir máquinas que aprenden puede ayudarnos a entender mejor cómo aprendemos los humanos.
+
+### Disciplinas relacionadas
+
+El aprendizaje automático es un campo multidisciplinar que reúne teorías, métodos y técnicas de áreas muy diversas: la filosofía, la psicología, la neurobiología, las matemáticas, la estadística, las ciencias de la computación (y dentro de ellas la inteligencia artificial), la teoría de la información, la teoría de control, la lingüística, los modelos evolutivos, la ingeniería, la economía, la sociología o la educación. Esta variedad de influencias explica también la variedad de enfoques y de vocabulario que encontraremos a lo largo del libro.
+
+### Aplicaciones
+
+El aprendizaje automático cuenta con una larga lista de éxitos. Entre los ejemplos clásicos están el reconocimiento del habla (SPHINX), la conducción autónoma (ALVINN), la clasificación de objetos celestes, los juegos como el backgammon (TD-GAMMON) o el diseño de artefactos electromecánicos (GOLEM). Más recientemente, los grandes modelos de lenguaje como ChatGPT han llevado estas técnicas al público general.
+
+Más allá de estos ejemplos concretos, el aprendizaje automático se utiliza de forma habitual en sistemas expertos, minería de datos, clasificación, predicción, planificación y robótica.
+
+## ¿Qué se debe aprender?
+
+Lo que una máquina aprende es, en última instancia, una estructura computacional: una función, un programa lógico o un conjunto de reglas, una máquina de estados finitos, una gramática o un sistema de resolución de problemas. Aprender implica, por tanto, crear nuevas estructuras de este tipo o modificar las existentes.
+
+Para precisar un poco más, la siguiente definición, debida a Tom Mitchell, se ha convertido en la referencia habitual [@mitchell1997].
+
+:::{#def-aprendizaje-automatico}
+## Aprendizaje automático (Mitchell)
+Se dice que un programa _aprende_ de una _experiencia_ $E$ con respecto a una _tarea_ $T$ y una _medida de rendimiento_ $P$, si su rendimiento en la realización de la tarea $T$, según se mide con $P$, mejora con la experiencia $E$.
+:::
+
+Según esta definición, en todo problema de aprendizaje hay que identificar tres elementos: la tarea $T$, la medida de rendimiento $P$ y la experiencia $E$.
+
+:::{#exm-damas-escritura}
+En un programa que aprende a jugar a las damas, la tarea es jugar, el rendimiento se mide por las partidas ganadas y la experiencia procede de jugar contra sí mismo.
+
+En un sistema de reconocimiento de escritura, la tarea es reconocer palabras manuscritas, el rendimiento es el porcentaje de palabras reconocidas correctamente y la experiencia es una base de datos de palabras manuscritas ya clasificadas.
+:::
+
+## Diseño de un sistema de aprendizaje
+
+Una vez identificados la tarea, el rendimiento y la experiencia, diseñar un sistema de aprendizaje exige responder a cuatro preguntas:
+
+1. **Experiencia de entrenamiento:** ¿de qué experiencia aprenderá el sistema?
+2. **Función objetivo:** ¿qué debe aprender exactamente?
+3. **Representación de la función objetivo:** ¿cómo la representaremos?
+4. **Algoritmo de aprendizaje:** ¿cómo la aprenderá?
+
+Vamos a ilustrar cada una de ellas con el ejemplo del juego de damas.
+
+### La experiencia de entrenamiento
+
+:::{#exm-damas}
+Al definir la experiencia de entrenamiento de un programa que juega a las damas hay que tomar varias decisiones.
+
+En primer lugar, la experiencia puede ser **directa** o **indirecta**. Es directa si disponemos de pares formados por un estado del tablero y el movimiento correcto en ese estado; es indirecta si solo tenemos la lista de movimientos de una partida y su resultado final, de modo que el sistema tiene que deducir qué movimientos fueron buenos o malos.
+
+En segundo lugar, hay que decidir quién controla la secuencia de ejemplos. Puede ser un profesor quien seleccione estados del tablero y proporcione el movimiento correcto; puede ser el propio algoritmo quien elija los tableros que le resultan difíciles y pida ayuda al profesor sobre el siguiente movimiento; o puede que el algoritmo aprenda jugando contra sí mismo, sin profesor.
+
+Por último, hay que preguntarse si la experiencia de entrenamiento es representativa del objetivo final. Si el programa se entrena jugando contra sí mismo pero se evalúa jugando contra un campeón del mundo, puede que nunca haya visto las situaciones que se encontrará en la evaluación.
+:::
+
+### Selección de la función objetivo
+
+El siguiente paso consiste en decidir qué función debe aprender exactamente el sistema. En el juego de damas hay al menos dos opciones:
+
+- **ElegirMovimiento**: una función que, dado un estado del tablero, devuelve un movimiento legal.
+- **Evaluar**: una función que asigna a cada estado del tablero un valor numérico. Para jugar basta con elegir, en cada turno, el movimiento que conduce al estado de mayor puntuación.
+
+Aunque la primera parece más directa, en la práctica suele ser más fácil aprender la segunda. Una vez elegida la función objetivo, queda definido un espacio de búsqueda que hay que explorar para encontrar la jugada óptima.
+
+Podemos definir el valor objetivo $V(b)$ de un estado del tablero $b$ de la siguiente manera:
+
+- Si $b$ es un estado final ganado, $V(b) = 100$.
+- Si $b$ es un estado final perdido, $V(b) = -100$.
+- Si $b$ es un estado final empatado, $V(b) = 0$.
+- Si $b$ no es un estado final, $V(b) = V(b')$, siendo $b'$ el mejor estado final alcanzable desde $b$ jugando de forma óptima.
+
+Esta definición es correcta, pero **no es operativa**, porque calcular $V(b)$ para un estado intermedio exige explorar todas las continuaciones posibles de la partida, algo que no puede hacerse de forma eficiente. La tarea de aprendizaje se reduce entonces a descubrir una descripción operativa, aunque sea aproximada, de la función objetivo ideal $V$.
+
+### Representación de la función objetivo
+
+Elegida la función objetivo ideal $V$, hay que escoger cómo representar la aproximación que aprenderá el sistema. Las opciones son muchas: una gran tabla con un valor para cada estado del tablero, una colección de reglas sobre características del tablero, una función polinómica de ciertas características predefinidas o una red neuronal artificial, entre otras.
+
+Esta elección implica un compromiso crucial. Las representaciones muy expresivas permiten aproximar mejor la función $V$, pero también requieren muchos más ejemplos para aprenderla. Una tabla con todos los estados posibles es perfectamente expresiva, pero necesitaríamos haber visto todos los estados para rellenarla.
+
+Una opción sencilla consiste en representar el estimador de $V$ mediante una función lineal de ciertas características del tablero:
+
+$$
+\hat{V}(b) = w_0 + w_1 x_1 + w_2 x_2 + \dots + w_n x_n,
+$$
+
+donde $x_1, \dots, x_n$ son características del estado $b$ (por ejemplo, el número de fichas propias y del rival, el número de damas o el número de fichas amenazadas) y $w_0, \dots, w_n$ son pesos ajustables. Aprender consiste entonces en encontrar los pesos que hacen que $\hat{V}$ se parezca lo más posible a $V$.
+
+Esta idea, una suma ponderada de características con pesos que se ajustan a partir de la experiencia, es precisamente el punto de partida de las redes neuronales que estudiaremos en el @sec-redes-feed-forward.

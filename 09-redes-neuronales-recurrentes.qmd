@@ -1,0 +1,562 @@
+---
+lang: es
+---
+
+# Redes neuronales recurrentes {#sec-redes-recurrentes}
+
+Las redes del capítulo anterior tratan cada ejemplo de forma aislada: la salida depende únicamente de la entrada actual. Muchos datos, sin embargo, tienen una estructura secuencial en la que el orden importa y el pasado condiciona el presente. Es el caso de las series temporales, del texto o de la voz. En este capítulo estudiamos las redes neuronales recurrentes, que incorporan una memoria interna para procesar secuencias, y prestamos especial atención a su aplicación a las series temporales financieras. Empezamos repasando qué es una serie temporal y cómo convertirla en un problema de aprendizaje supervisado; después presentamos la red recurrente simple y su algoritmo de entrenamiento, analizamos sus limitaciones y vemos cómo las superan las arquitecturas LSTM y GRU. Terminamos con recomendaciones prácticas para usar estas redes con datos reales.
+
+## Series temporales y aprendizaje automático
+
+### ¿Qué es una serie temporal?
+
+:::{#def-serie-temporal}
+## Serie temporal
+Una _serie temporal_ es una sucesión de observaciones ordenadas en el tiempo: $y_1, y_2, \dots, y_T$.
+:::
+
+En una serie temporal suelen distinguirse tres componentes: la **tendencia**, que recoge la evolución a largo plazo; la **estacionalidad**, formada por patrones que se repiten con un periodo fijo; y el **ruido**, la parte que no se puede explicar. Un ejemplo clásico con tendencia y estacionalidad es el número mensual de pasajeros de una línea aérea, que crece con los años y presenta picos todos los veranos.
+
+Hay además dos conceptos clave para el análisis de series temporales:
+
+- La **estacionariedad**: una serie es estacionaria cuando su media, su varianza y su autocorrelación son constantes en el tiempo.
+- La **autocorrelación**: $\rho_k = \operatorname{corr}(y_t, y_{t-k})$ mide cuánto se parece la serie a sí misma desplazada $k$ pasos.
+
+### Hechos estilizados de las series financieras
+
+Las series financieras presentan una serie de regularidades empíricas, conocidas como _hechos estilizados_, que condicionan qué se puede predecir y qué no:
+
+- Los **rendimientos** son casi impredecibles: su autocorrelación es cercana a cero.
+- Tienen **colas pesadas**: los movimientos extremos son más frecuentes de lo que predeciría una distribución normal.
+- La **volatilidad se agrupa**: a días agitados les siguen días agitados, y a días tranquilos, días tranquilos.
+- Por tanto, aunque los rendimientos $r_t$ no estén autocorrelacionados, sus valores absolutos $|r_t|$ y sus cuadrados $r_t^2$ sí lo están, y con mucha memoria.
+
+La consecuencia práctica es importante: predecir el precio de mañana es casi imposible, pero predecir **cuánto se moverá** es mucho más razonable. Por eso la práctica del @sec-practica-rnn se centra en la predicción de la volatilidad.
+
+### De serie temporal a problema supervisado
+
+Para aplicar técnicas de aprendizaje supervisado a una serie temporal hay que convertirla en un conjunto de pares entrada-salida. La forma habitual es utilizar una **ventana deslizante** de longitud $L$ y un horizonte de predicción $h$: cada ventana de $L$ observaciones consecutivas es una entrada, y el valor de la serie $h$ pasos después del final de la ventana es el objetivo,
+
+$$
+\underbrace{(y_{t-L+1}, \dots, y_t)}_{\text{entrada } \mathbf{x}_t} \;\longrightarrow\; \underbrace{y_{t+h}}_{\text{objetivo}}.
+$$
+
+La @fig-ventana-deslizante ilustra el procedimiento. Hay que tener presente que las muestras consecutivas **se solapan** y, por tanto, no son independientes, algo que habrá que tener en cuenta al validar los modelos.
+
+![Construcción de ejemplos con una ventana deslizante.](img/09-redes-neuronales-recurrentes/ventana-deslizante){#fig-ventana-deslizante width=95%}
+
+### ¿Por qué no basta una red densa?
+
+Una vez construidas las ventanas podríamos usar directamente una red alimentada hacia delante como las del @sec-redes-feed-forward, tomando cada ventana como un vector de entrada. Este enfoque tiene, sin embargo, varias limitaciones:
+
+- Necesita un **tamaño de entrada fijo**.
+- Trata cada posición de la ventana con **pesos distintos**, de modo que no sabe que el paso 3 y el paso 4 son "lo mismo, un día después".
+- No tiene **memoria** más allá de la ventana.
+
+Lo que buscamos es un modelo que procese la secuencia **paso a paso**, que **comparta los pesos** entre pasos y que mantenga un **resumen** de lo visto hasta el momento. Eso es precisamente una **red neuronal recurrente** [véase @hyndman2021, caps. 2 y 9; @zhang2023, sección 9.1; y, para una visión más intuitiva, @karpathy2015].
+
+### Ejemplo: predecir la siguiente palabra
+
+La necesidad de memoria se aprecia muy bien en el problema de predecir la siguiente palabra de una frase (@fig-prediccion-palabras).
+
+![Predicción de la siguiente palabra en una frase.](img/09-redes-neuronales-recurrentes/prediccion-palabras){#fig-prediccion-palabras width=100%}
+
+Para acertar la palabra **«francés»** hay que recordar la palabra **«Francia»**, que aparece siete palabras antes. Un modelo que solo viera una ventana de tres palabras, «hablo con fluidez», podría completar la frase con «inglés», «alemán» o cualquier otro idioma. Algo parecido ocurre con la concordancia gramatical: en la frase «Las **casas** que vimos ayer eran muy …», la siguiente palabra será «bonit**as**», porque el género y el número dependen de «casas» y no de las palabras más cercanas.
+
+Una red recurrente lee la frase **palabra a palabra** y va guardando en su estado $h_t$ la información que necesita de las palabras anteriores.
+
+## La red recurrente simple
+
+### De la neurona tradicional a la neurona recurrente
+
+Recordemos que en el perceptrón (@fig-perceptron) la salida depende **solo de la entrada actual**: la neurona no tiene memoria. La neurona recurrente añade un bucle de realimentación que le permite tener en cuenta su propio estado anterior.
+
+:::{#def-neurona-recurrente}
+## Neurona recurrente (red de Elman)
+Una _neurona recurrente_ recibe en cada paso $t$ un vector de entrada $x_t$ y su propio **estado oculto** del paso anterior $h_{t-1}$:
+$$
+h_t = f\left(W_{xh}\, x_t + W_{hh}\, h_{t-1} + b_h\right),
+\qquad
+\hat{y}_t = g\left(W_{hy}\, h_t + b_y\right)
+$$
+:::
+
+La _función de activación_ $f$ suele ser la tangente hiperbólica o la ReLU, mientras que la _función de salida_ $g$ depende de la tarea: la identidad para regresión y la softmax para clasificación. Un aspecto fundamental es que los pesos $W_{xh}$, $W_{hh}$ y $W_{hy}$ son **los mismos en todos los pasos**. Esta arquitectura fue propuesta por @elman1990 y su esquema se muestra en la @fig-neurona-recurrente.
+
+![Esquema de la neurona recurrente.](img/09-redes-neuronales-recurrentes/neurona-recurrente){#fig-neurona-recurrente width=95%}
+
+### Dimensiones de las matrices de pesos
+
+Supongamos que tenemos $d$ variables de entrada, $n$ unidades ocultas y $m$ salidas, de modo que $x_t \in \mathbb{R}^d$, $h_t \in \mathbb{R}^n$ e $\hat{y}_t \in \mathbb{R}^m$ son vectores columna. Las dimensiones de las matrices de pesos quedan entonces determinadas, como muestra la @fig-dimensiones-pesos.
+
+![Dimensiones de las matrices de pesos de una red recurrente.](img/09-redes-neuronales-recurrentes/dimensiones-pesos){#fig-dimensiones-pesos width=85%}
+
+La siguiente tabla resume los parámetros de la red.
+
+| Parámetro | Dimensión | Conecta |
+|---|---|---|
+| $W_{xh}$ | $n \times d$ | la entrada $x_t$ con el estado $h_t$ |
+| $W_{hh}$ | $n \times n$ | el estado anterior $h_{t-1}$ con el estado $h_t$ |
+| $b_h$ | $n \times 1$ | sesgo del estado |
+| $W_{hy}$ | $m \times n$ | el estado $h_t$ con la salida $\hat{y}_t$ |
+| $b_y$ | $m \times 1$ | sesgo de la salida |
+
+: Parámetros de una red recurrente simple. {#tbl-parametros-rnn}
+
+La matriz recurrente $W_{hh}$ es siempre **cuadrada**, pero en general **no es simétrica**: su elemento $w_{ij}$ es el peso con el que la unidad $j$ en el paso $t-1$ influye sobre la unidad $i$ en el paso $t$. El número total de parámetros es $n(d + n + 1) + m(n + 1)$, que es **independiente de la longitud** $T$ de la secuencia gracias a que los pesos se comparten.
+
+:::{#exm-parametros-rnn}
+Con $d = 5$ variables de entrada, $n = 32$ unidades ocultas y $m = 1$ salida, la red tiene $32 \cdot 38 + 33 = 1\,249$ parámetros.
+:::
+
+### Desenrollado en el tiempo
+
+Para entender cómo funciona y cómo se entrena una red recurrente es muy útil **desenrollarla** en el tiempo, dibujando una copia de la red para cada paso de la secuencia (@fig-rnn-desenrollada). Vista así, una red recurrente desenrollada no es más que una red profunda de $T$ capas **con pesos compartidos**.
+
+![Red recurrente desenrollada en el tiempo.](img/09-redes-neuronales-recurrentes/rnn-desenrollada){#fig-rnn-desenrollada width=90%}
+
+### Memoria del estado oculto
+
+El estado oculto es la memoria de la red: $h_t$ acumula los efectos de todas las entradas previas $x_1, \dots, x_t$. Esta memoria es, sin embargo, sensible a la escala de los datos y de los pesos. Una inicialización ortogonal o uniforme de los pesos evita explosiones al comienzo del entrenamiento, y escalar y normalizar las entradas mantiene la señal en el rango útil de la función de activación. Además, como veremos enseguida, la longitud de las dependencias que una red recurrente simple puede aprender **decrece** con la distancia temporal debido al desvanecimiento o la explosión del gradiente.
+
+### Configuraciones de entrada y salida
+
+Las redes recurrentes son muy flexibles en cuanto a la forma de sus entradas y salidas. La @fig-configuraciones-rnn muestra las configuraciones más habituales, que se describen en la tabla siguiente.
+
+![Configuraciones de entrada y salida de una red recurrente.](img/09-redes-neuronales-recurrentes/configuraciones-rnn){#fig-configuraciones-rnn width=100%}
+
+| Configuración | Entrada → salida | Ejemplo |
+|---|---|---|
+| Uno a muchos | valor → secuencia | Generar una secuencia a partir de un contexto (descripción de imágenes) |
+| Muchos a uno | secuencia → valor | Clasificar una secuencia, predecir la volatilidad del mes siguiente |
+| Muchos a muchos sincronizado | secuencia → secuencia (misma longitud) | Etiquetar cada día como alcista o bajista |
+| Muchos a muchos con desfase | secuencia → secuencia (otra longitud) | Traducción, predecir los próximos 5 días (codificador-decodificador) |
+
+: Configuraciones de entrada y salida. {#tbl-configuraciones-rnn}
+
+### Función de pérdida
+
+Cuando la secuencia tiene una etiqueta en cada paso, la pérdida total es la suma de las pérdidas de todos los pasos:
+
+$$
+\mathcal{L} = \sum_{t=1}^T \ell(y_t, \hat{y}_t),
+$$
+
+donde $\hat{y}_t$ es la predicción del modelo y $\ell$ la pérdida apropiada para el problema (error cuadrático, entropía cruzada, etc.). En las tareas **muchos a uno**, como clasificar una secuencia, se usa solo la pérdida del último paso: $\mathcal{L} = \ell(y_T, \hat{y}_T)$.
+
+## Retropropagación a través del tiempo
+
+### La idea
+
+Para entrenar una red recurrente no hace falta un algoritmo nuevo. La **retropropagación a través del tiempo** (BPTT, del inglés *backpropagation through time*) [@werbos1990] es simplemente la retropropagación del @sec-redes-feed-forward aplicada a la **red desenrollada**:
+
+1. **Desenrollar** la red durante los $T$ pasos de la secuencia.
+2. **Paso hacia delante:** calcular y **guardar** los estados $h_1, \dots, h_T$, las salidas $\hat{y}_t$ y la pérdida $\mathcal{L} = \sum_t \ell_t$.
+3. **Paso hacia atrás:** propagar el gradiente desde $t = T$ hasta $t = 1$.
+4. **Sumar** las contribuciones de todos los pasos: como los pesos se comparten, el gradiente de cada peso es la suma de sus gradientes en cada paso.
+
+La @fig-bptt muestra el flujo del gradiente en la red desenrollada. Lo más importante que hay que observar es que cada estado $h_t$ influye en la pérdida por **dos caminos**: a través de su salida $\hat{y}_t$ y a través del estado siguiente $h_{t+1}$.
+
+![Flujo del gradiente en la retropropagación a través del tiempo.](img/09-redes-neuronales-recurrentes/bptt){#fig-bptt width=75%}
+
+### Notación
+
+Para obtener las fórmulas consideraremos una red de Elman con salida lineal:
+
+$$
+a_t = W_{xh}\, x_t + W_{hh}\, h_{t-1} + b_h, \qquad h_t = \tanh(a_t), \qquad \hat{y}_t = W_{hy}\, h_t + b_y.
+$$
+
+Aquí $a_t$ es la **entrada neta** de la capa oculta en el paso $t$, y llamaremos $\delta_t = \partial \mathcal{L} / \partial a_t$ al **error** de la capa oculta en ese paso, igual que en la retropropagación de una red densa. Por su parte, $\partial \ell_t / \partial \hat{y}_t$ es el error de la salida; con el error cuadrático $\ell_t = \tfrac{1}{2}\|\hat{y}_t - y_t\|^2$ vale $\hat{y}_t - y_t$.
+
+### El gradiente del estado oculto
+
+Como $h_t$ influye en la pérdida por dos caminos, su gradiente es la suma de dos términos, y se calcula **hacia atrás**, empezando por el último paso:
+
+$$
+\frac{\partial \mathcal{L}}{\partial h_t} = \underbrace{W_{hy}^{\top}\, \frac{\partial \ell_t}{\partial \hat{y}_t}}_{\text{a través de } \hat{y}_t} + \underbrace{W_{hh}^{\top}\, \delta_{t+1}}_{\text{a través de } h_{t+1}},
+\qquad
+\delta_t = \left(1 - h_t^2\right) \odot \frac{\partial \mathcal{L}}{\partial h_t},
+$$
+
+donde $1 - h_t^2$ es la derivada de la tangente hiperbólica en $a_t$. En el último paso no hay estado siguiente, así que se toma $\delta_{T+1} = 0$. En una tarea **muchos a uno** solo hay pérdida en el último paso, de modo que $\partial \ell_t / \partial \hat{y}_t = 0$ para $t < T$ y el error llega a los pasos anteriores únicamente por el camino recurrente.
+
+### Gradientes de los pesos
+
+Conocidos los errores $\delta_t$, cada peso acumula su gradiente en **todos los pasos**:
+
+$$
+\begin{aligned}
+\frac{\partial \mathcal{L}}{\partial W_{hy}} &= \sum_{t=1}^{T} \frac{\partial \ell_t}{\partial \hat{y}_t}\, h_t^{\top}, &
+\frac{\partial \mathcal{L}}{\partial b_y} &= \sum_{t=1}^{T} \frac{\partial \ell_t}{\partial \hat{y}_t}, \\
+\frac{\partial \mathcal{L}}{\partial W_{xh}} &= \sum_{t=1}^{T} \delta_t\, x_t^{\top}, &
+\frac{\partial \mathcal{L}}{\partial b_h} &= \sum_{t=1}^{T} \delta_t, \\
+\frac{\partial \mathcal{L}}{\partial W_{hh}} &= \sum_{t=1}^{T} \delta_t\, h_{t-1}^{\top}. &&
+\end{aligned}
+$$
+
+Es la misma regla que en una red densa, "error por entrada de la conexión", sumada sobre todos los pasos.
+
+### El algoritmo BPTT
+
+Reuniendo todo lo anterior, el algoritmo de retropropagación a través del tiempo queda así:
+
+1. **Hacia delante:** con $h_0 = 0$, para $t = 1, \dots, T$ calcular y guardar $a_t$, $h_t$, $\hat{y}_t$ y $\ell_t$.
+2. **Inicializar** a cero los gradientes acumulados y $\delta_{T+1} = 0$.
+3. **Hacia atrás:** para $t = T, T-1, \dots, 1$:
+   - Calcular $\dfrac{\partial \mathcal{L}}{\partial h_t}$ y $\delta_t$.
+   - Sumar las contribuciones del paso $t$ a los gradientes de $W_{hy}$, $W_{xh}$, $W_{hh}$ y los sesgos.
+4. **Actualizar** los pesos con el gradiente descendente o con otro optimizador (Adam, RMSProp).
+
+Como hay que guardar todos los estados del paso hacia delante, el coste en tiempo y en memoria crece **linealmente con $T$**.
+
+### Visión global: suma sobre caminos
+
+Si se desenrolla la recurrencia de $\delta_t$, el gradiente de $W_{hh}$ puede escribirse como una suma sobre **todos los caminos** que van desde cada pérdida $\ell_t$ hasta cada paso anterior $k \le t$:
+
+$$
+\frac{\partial \mathcal{L}}{\partial W_{hh}} = \sum_{t=1}^{T} \sum_{k=1}^{t} \frac{\partial \ell_t}{\partial h_t}\, \frac{\partial h_t}{\partial h_k}\, \frac{\partial^{+} h_k}{\partial W_{hh}},
+$$
+
+donde $\partial^{+} h_k / \partial W_{hh}$ es la derivada inmediata, tomando $h_{k-1}$ como constante. El término $\partial h_t / \partial h_k$ mide cuánto influye el estado del paso $k$ en el del paso $t$, y es un **producto de $t - k$ jacobianos**. De ahí, como veremos enseguida, proceden los problemas de los gradientes en las redes recurrentes.
+
+### BPTT truncada
+
+Cuando las secuencias son muy largas, guardar todos los estados y propagar el gradiente a lo largo de toda la secuencia resulta caro e inestable. La **BPTT truncada** divide la secuencia en **tramos de $K$ pasos** (@fig-bptt-truncada). El **estado** pasa de un tramo al siguiente, de modo que la red conserva la memoria, pero el **gradiente** solo se propaga dentro de cada tramo. Esto reduce la memoria y el coste a $K$ pasos y estabiliza el entrenamiento, a cambio de que el gradiente no pueda capturar dependencias de más de $K$ pasos.
+
+![Retropropagación a través del tiempo truncada.](img/09-redes-neuronales-recurrentes/bptt-truncada){#fig-bptt-truncada width=85%}
+
+### El problema de los gradientes
+
+Volvamos al producto de jacobianos que aparecía en la suma sobre caminos. El gradiente que viaja del paso $t$ al paso $k < t$ contiene el factor
+
+$$
+\frac{\partial h_t}{\partial h_k} = \prod_{i=k+1}^{t} \frac{\partial h_i}{\partial h_{i-1}} = \prod_{i=k+1}^{t} \operatorname{diag}\!\left(1 - h_i^2\right) W_{hh}.
+$$
+
+Un producto de muchos factores se comporta de forma extrema [@bengio1994]:
+
+- Si las normas de los factores son menores que 1, el gradiente **se desvanece** exponencialmente y la red solo tiene memoria a corto plazo. El problema se agrava con activaciones saturadas, como la sigmoide, y con valores propios de $W_{hh}$ menores que 1.
+- Si son mayores que 1, el gradiente **explota** y el entrenamiento se vuelve inestable. Ocurre con valores propios de $W_{hh}$ mayores que 1 y secuencias largas.
+
+Existen varios remedios para estos problemas [véase @goodfellow2016, secciones 10.1, 10.2 y 10.7; @zhang2023, secciones 9.4 a 9.7]:
+
+- Utilizar activaciones $\tanh$ o ReLU con **inicialización ortogonal** de $W_{hh}$.
+- Aplicar el **recorte del gradiente** (*gradient clipping*) por norma global, que es el remedio para la explosión.
+- Sustituir las neuronas simples por **unidades con compuertas** (LSTM y GRU) que controlan el flujo de información, que son el remedio para el desvanecimiento y el objeto de la @sec-lstm-gru.
+
+### Ejemplo numérico de actualización de pesos
+
+Para fijar ideas, vamos a realizar a mano una iteración de BPTT sobre una red mínima.
+
+:::{#exm-bptt}
+Consideremos una sola neurona recurrente con activación $f = \tanh$, sin sesgos y con salida $\hat{y}_t = h_t$:
+$$
+h_t = \tanh(W_{xh}\, x_t + W_{hh}\, h_{t-1}).
+$$
+La secuencia de entrada tiene dos pasos, $x_1 = 1$ y $x_2 = -1$, y solo hay objetivo en el segundo paso: $y_2 = 0.2$. Los pesos iniciales son $W_{xh} = 0.5$ y $W_{hh} = 0.1$, el estado inicial es $h_0 = 0$ y la pérdida es $\mathcal{L} = \tfrac{1}{2}(h_2 - y_2)^2$.
+:::
+
+En el **paso hacia delante** calculamos los estados y la pérdida:
+
+- $a_1 = 0.5 \cdot 1 + 0.1 \cdot 0 = 0.5$, de donde $h_1 = \tanh(0.5) \approx 0.462$.
+- $a_2 = 0.5 \cdot (-1) + 0.1 \cdot 0.462 = -0.454$, de donde $h_2 = \tanh(-0.454) \approx -0.426$.
+- La pérdida es $\mathcal{L} = 0.5 \cdot (-0.426 - 0.2)^2 \approx 0.195$.
+
+En el **paso hacia atrás** calculamos primero el error en el último paso y lo propagamos al anterior:
+
+- Error en $t=2$: $\delta_2 = \dfrac{\partial \mathcal{L}}{\partial a_2} = (h_2 - y_2)(1 - h_2^2) \approx -0.626 \cdot 0.819 \approx -0.512$.
+- Error propagado a $t=1$: $\delta_1 = \dfrac{\partial \mathcal{L}}{\partial a_1} = \delta_2\, W_{hh}\, (1 - h_1^2) \approx -0.512 \cdot 0.1 \cdot 0.787 \approx -0.040$.
+
+Como los pesos se comparten, cada uno suma sus contribuciones en los dos pasos:
+
+| | $t = 2$ | $t = 1$ | Total |
+|---|---|---|---|
+| $\dfrac{\partial \mathcal{L}}{\partial W_{xh}} = \sum_t \delta_t\, x_t$ | $-0.512 \cdot (-1) = 0.512$ | $-0.040 \cdot 1 = -0.040$ | $0.472$ |
+| $\dfrac{\partial \mathcal{L}}{\partial W_{hh}} = \sum_t \delta_t\, h_{t-1}$ | $-0.512 \cdot 0.462 = -0.236$ | $-0.040 \cdot 0 = 0$ | $-0.236$ |
+
+: Gradientes de los pesos en el ejemplo de BPTT. {#tbl-bptt-ejemplo}
+
+Finalmente, con una tasa de aprendizaje $\eta = 0.1$, la **actualización** por descenso del gradiente da
+
+$$
+W_{xh} \leftarrow 0.5 - 0.1 \cdot 0.472 \approx 0.453, \qquad W_{hh} \leftarrow 0.1 - 0.1 \cdot (-0.236) \approx 0.124.
+$$
+
+Tras la actualización, el peso recurrente $W_{hh}$ aumenta ligeramente: la red da más importancia al paso anterior para corregir el error del segundo paso.
+
+### Redes recurrentes profundas
+
+Igual que con las redes densas, se pueden apilar varias capas recurrentes para aumentar la capacidad del modelo. La capa $l$ recibe como entrada la secuencia de estados de la capa $l-1$:
+
+$$
+h_t^{(l)} = f\left(W^{(l)}_{xh}\, h_t^{(l-1)} + W^{(l)}_{hh}\, h_{t-1}^{(l)} + b^{(l)}\right), \qquad h_t^{(0)} = x_t.
+$$
+
+Para no perder contexto, cada capa debe propagar **toda la secuencia** de estados a la capa superior, es decir, producir una salida en cada paso. Las técnicas de normalización, como LayerNorm o WeightNorm, ayudan a estabilizar el entrenamiento de estas redes profundas.
+
+## LSTM y GRU {#sec-lstm-gru}
+
+### La idea de la LSTM
+
+La **LSTM** (*Long Short-Term Memory*), que en español se conoce como **red de memoria a corto y largo plazo**, fue propuesta por @hochreiter1997 precisamente para resolver el problema del desvanecimiento del gradiente. Su nombre refleja su principal virtud: su estado guarda información a corto plazo, pero puede conservarla durante muchos pasos.
+
+La LSTM introduce tres ideas:
+
+- Añade una **celda de memoria** $c_t$ que recorre la secuencia como una "cinta transportadora".
+- La celda se actualiza **sumando**, no multiplicando, lo que crea un camino aditivo por el que el gradiente fluye sin desvanecerse.
+- Tres **puertas**, con valores entre 0 y 1, deciden qué se olvida, qué se escribe y qué se lee de la memoria.
+
+### Las ecuaciones de la LSTM
+
+Las ecuaciones de una celda LSTM son las siguientes:
+
+$$
+\begin{aligned}
+f_t &= \sigma(W_f [h_{t-1}, x_t] + b_f) && \text{puerta de olvido} \\
+i_t &= \sigma(W_i [h_{t-1}, x_t] + b_i) && \text{puerta de entrada} \\
+\tilde{c}_t &= \tanh(W_c [h_{t-1}, x_t] + b_c) && \text{candidato} \\
+c_t &= f_t \odot c_{t-1} + i_t \odot \tilde{c}_t && \text{estado de la celda} \\
+o_t &= \sigma(W_o [h_{t-1}, x_t] + b_o) && \text{puerta de salida} \\
+h_t &= o_t \odot \tanh(c_t) && \text{estado oculto}
+\end{aligned}
+$$
+
+donde $[h_{t-1}, x_t]$ es la concatenación del estado anterior y la entrada, y $\odot$ el producto elemento a elemento. La @fig-neurona-lstm muestra el esquema de la celda; una explicación visual muy recomendable es la de @olah2015.
+
+![Esquema de la celda LSTM.](img/09-redes-neuronales-recurrentes/neurona-lstm){#fig-neurona-lstm width=90%}
+
+### ¿Qué hace cada puerta?
+
+Cada una de las puertas responde a una pregunta concreta sobre la memoria.
+
+| Puerta | Pregunta que responde |
+|---|---|
+| Olvido $f_t$ | ¿Qué parte de la memoria anterior conservo? |
+| Entrada $i_t$ | ¿Cuánto de la información nueva escribo? |
+| Salida $o_t$ | ¿Qué parte de la memoria muestro como estado oculto? |
+
+: Función de las puertas de la LSTM. {#tbl-puertas-lstm}
+
+Si $f_t \approx 1$ e $i_t \approx 0$, la memoria se copia intacta, $c_t \approx c_{t-1}$. Así es como la LSTM puede recordar durante muchos pasos.
+
+### La celda de memoria: dimensiones e inicialización
+
+Con $d$ variables de entrada y $n$ unidades, las dimensiones de los elementos de la celda son las siguientes.
+
+| Elemento | Dimensión | Valores |
+|---|---|---|
+| Celda $c_t$ y estado oculto $h_t$ | $n \times 1$ | $c_t$ sin límite, $h_t \in (-1, 1)$ |
+| Puertas $f_t$, $i_t$, $o_t$ | $n \times 1$ | $(0, 1)$ |
+| Candidato $\tilde{c}_t$ | $n \times 1$ | $(-1, 1)$ |
+| Pesos $W_f, W_i, W_c, W_o$ | $n \times (n + d)$ | se aprenden |
+| Sesgos $b_f, b_i, b_c, b_o$ | $n \times 1$ | se aprenden |
+
+: Dimensiones de los elementos de la LSTM. {#tbl-dimensiones-lstm}
+
+Hay **una celda por unidad**: la componente $j$ de $c_t$ es la memoria de la unidad $j$. Al empezar cada secuencia se inicializan $c_0 = 0$ y $h_0 = 0$; en la BPTT truncada, el estado final de un tramo es el inicial del siguiente. También es habitual inicializar el sesgo de olvido $b_f$ con valores positivos (por ejemplo, 1) para que al principio del entrenamiento la red **recuerde por defecto**.
+
+### Actualización de la celda
+
+El corazón de la LSTM es la ecuación de actualización de la celda,
+
+$$
+c_t = \underbrace{f_t \odot c_{t-1}}_{\text{lo que se conserva}} + \underbrace{i_t \odot \tilde{c}_t}_{\text{lo que se escribe}}.
+$$
+
+Merece la pena detenerse en ella:
+
+- La actualización es **elemento a elemento**: cada unidad decide por separado qué olvida y qué escribe.
+- La puerta de olvido $f_t$ actúa como un **factor de retención**: con $f_t = 1$ la memoria se mantiene y con $f_t = 0$ se borra.
+- La puerta de entrada $i_t$ regula **cuánto** se escribe del candidato $\tilde{c}_t$, que es quien propone **qué** escribir (con signo).
+- La celda no pasa por ninguna activación al actualizarse, así que puede acumular información durante muchos pasos.
+- El gradiente entre pasos consecutivos es $\partial c_t / \partial c_{t-1} = \operatorname{diag}(f_t)$, de modo que, si $f_t \approx 1$, **no se desvanece**.
+
+### Relación entre la celda y las puertas
+
+La celda y las puertas se influyen mutuamente. Por un lado, **las puertas controlan la celda**: $f_t$ e $i_t$ deciden cómo cambia $c_t$, y $o_t$ decide cuánto de $\tanh(c_t)$ sale como estado oculto $h_t = o_t \odot \tanh(c_t)$. Por otro, **la celda influye en las puertas de forma indirecta**, ya que las puertas del paso $t+1$ dependen de $[h_t, x_{t+1}]$ y $h_t$ es una versión filtrada de $c_t$. En particular, con $o_t \approx 0$ la unidad **guarda** información en $c_t$ sin mostrarla, ni a la salida ni a las puertas del paso siguiente.
+
+Existe una variante de la LSTM con **mirillas** (*peephole*) [@gers2000] en la que las puertas reciben también la celda directamente, por ejemplo $f_t = \sigma(W_f [h_{t-1}, x_t] + p_f \odot c_{t-1} + b_f)$.
+
+### Ejemplo: una LSTM con una sola unidad
+
+Veamos cómo funcionan las puertas en un ejemplo sencillo.
+
+:::{#exm-lstm}
+Consideremos una LSTM con una sola unidad ($n = d = 1$) que debe **recordar** un $1$ en la entrada hasta que llegue un $-1$. Para simplificar, supondremos que las puertas solo dependen de $x_t$ (es decir, que los pesos de $h_{t-1}$ son nulos):
+$$
+f_t = \sigma(6x_t + 3), \qquad i_t = \sigma(4x_t - 2), \qquad \tilde{c}_t = \tanh(2x_t), \qquad o_t = \sigma(2).
+$$
+La puerta de salida es constante, $o_t = \sigma(2) = 0.881$ en todos los pasos.
+:::
+
+La siguiente tabla recoge la evolución de la celda para la secuencia de entrada $1, 0, 0, -1, 0$.
+
+| $t$ | $x_t$ | $f_t$ | $i_t$ | $\tilde{c}_t$ | $c_t = f_t c_{t-1} + i_t \tilde{c}_t$ | $h_t = o_t \tanh(c_t)$ |
+|---|---|---|---|---|---|---|
+| 0 | | | | | $0$ | $0$ |
+| 1 | $1$ | $1.000$ | $0.881$ | $0.964$ | $0 + 0.881 \cdot 0.964 = 0.849$ | $0.608$ |
+| 2 | $0$ | $0.953$ | $0.119$ | $0$ | $0.953 \cdot 0.849 = 0.809$ | $0.589$ |
+| 3 | $0$ | $0.953$ | $0.119$ | $0$ | $0.953 \cdot 0.809 = 0.770$ | $0.570$ |
+| 4 | $-1$ | $0.047$ | $0.002$ | $-0.964$ | $0.047 \cdot 0.770 - 0.002 \cdot 0.964 = 0.034$ | $0.030$ |
+| 5 | $0$ | $0.953$ | $0.119$ | $0$ | $0.953 \cdot 0.034 = 0.033$ | $0.029$ |
+
+: Evolución de una LSTM con una sola unidad. {#tbl-lstm-ejemplo}
+
+La @fig-lstm-ejemplo representa gráficamente esta evolución. En $t = 1$ la puerta de entrada se abre y la celda **escribe** el $1$. En los pasos $t = 2$ y $t = 3$ se tiene $f_t \approx 0.95$ e $i_t \approx 0.1$, de modo que la celda **conserva** la memoria con una ligera pérdida. En $t = 4$ el $-1$ cierra la puerta de olvido y la memoria se **borra**. A lo largo de todo el proceso, el estado oculto $h_t$ sigue a la celda $c_t$, escalado por $o_t$.
+
+![Evolución de la memoria en la LSTM del ejemplo.](img/09-redes-neuronales-recurrentes/lstm-ejemplo){#fig-lstm-ejemplo width=80%}
+
+### La GRU
+
+La **GRU** (*Gated Recurrent Unit*), en español **unidad recurrente con compuertas**, fue propuesta por @cho2014 como una simplificación de la LSTM. Tiene solo **dos puertas** y no tiene una celda de memoria separada del estado oculto. Sus ecuaciones son:
+
+$$
+\begin{aligned}
+z_t &= \sigma(W_z [h_{t-1}, x_t] + b_z) && \text{puerta de actualización} \\
+r_t &= \sigma(W_r [h_{t-1}, x_t] + b_r) && \text{puerta de reinicio} \\
+\tilde{h}_t &= \tanh(W_h [r_t \odot h_{t-1}, x_t] + b_h) && \text{candidato} \\
+h_t &= (1 - z_t) \odot h_{t-1} + z_t \odot \tilde{h}_t && \text{estado oculto}
+\end{aligned}
+$$
+
+La @fig-neurona-gru muestra el esquema de la celda.
+
+![Esquema de la celda GRU.](img/09-redes-neuronales-recurrentes/neurona-gru){#fig-neurona-gru width=80%}
+
+### ¿Qué hace cada puerta de la GRU?
+
+| Puerta | Pregunta que responde |
+|---|---|
+| Actualización $z_t$ | ¿Cuánto del estado cambio por el candidato? |
+| Reinicio $r_t$ | ¿Cuánto del estado anterior uso para calcular el candidato? |
+
+: Función de las puertas de la GRU. {#tbl-puertas-gru}
+
+La ecuación de actualización $h_t = (1 - z_t) \odot h_{t-1} + z_t \odot \tilde{h}_t$ es una **media ponderada** entre el estado anterior y el candidato. Cuando $z_t \approx 0$ se **conserva** el estado, $h_t \approx h_{t-1}$, y cuando $z_t \approx 1$ se **sustituye** por el candidato, $h_t \approx \tilde{h}_t$. La puerta de reinicio actúa sobre el cálculo del candidato: con $r_t \approx 0$ el candidato **ignora el pasado** y depende solo de $x_t$, mientras que con $r_t \approx 1$ se calcula como en una red recurrente simple.
+
+### La GRU frente a la LSTM
+
+La comparación entre ambas arquitecturas ayuda a entender mejor las dos:
+
+- En la GRU una sola puerta, $z_t$, hace el trabajo de las puertas de olvido y de entrada de la LSTM: $1 - z_t$ hace el papel de $f_t$ y $z_t$ el de $i_t$. Lo que se escribe es exactamente lo que se olvida.
+- No hay celda separada ni puerta de salida: el estado $h_t$ es a la vez la **memoria** y la **salida**.
+- Las dimensiones son análogas: $z_t$, $r_t$, $\tilde{h}_t$ y $h_t$ son vectores $n \times 1$ y los pesos $W_z$, $W_r$ y $W_h$ son matrices $n \times (n + d)$.
+- Como en la LSTM, la derivada $\partial h_t / \partial h_{t-1}$ contiene el término $\operatorname{diag}(1 - z_t)$, de modo que, si $z_t \approx 0$, el gradiente **no se desvanece**.
+
+### Ejemplo: una GRU con una sola unidad
+
+:::{#exm-gru}
+Consideremos una GRU con una sola unidad que debe **guardar** un valor $v_t$ cuando llega una señal de escritura $e_t = 1$, y mantenerlo mientras $e_t = 0$. La entrada es el vector $x_t = (v_t, e_t)$ y las ecuaciones son
+$$
+z_t = \sigma(6e_t - 3), \qquad r_t = \sigma(3 - 6e_t), \qquad \tilde{h}_t = \tanh(2v_t + r_t\, h_{t-1}).
+$$
+:::
+
+La siguiente tabla recoge la evolución del estado para una secuencia en la que se escribe un $1$ en $t = 1$ y un $-1$ en $t = 4$.
+
+| $t$ | $(v_t, e_t)$ | $z_t$ | $r_t$ | $\tilde{h}_t$ | $h_t = (1 - z_t)\, h_{t-1} + z_t\, \tilde{h}_t$ |
+|---|---|---|---|---|---|
+| 0 | | | | | $0$ |
+| 1 | $(1, 1)$ | $0.953$ | $0.047$ | $\tanh(2 + 0) = 0.964$ | $0.047 \cdot 0 + 0.953 \cdot 0.964 = 0.918$ |
+| 2 | $(0, 0)$ | $0.047$ | $0.953$ | $\tanh(0.875) = 0.704$ | $0.953 \cdot 0.918 + 0.047 \cdot 0.704 = 0.908$ |
+| 3 | $(0, 0)$ | $0.047$ | $0.953$ | $\tanh(0.865) = 0.699$ | $0.953 \cdot 0.908 + 0.047 \cdot 0.699 = 0.898$ |
+| 4 | $(-1, 1)$ | $0.953$ | $0.047$ | $\tanh(-1.957) = -0.961$ | $0.047 \cdot 0.898 - 0.953 \cdot 0.961 = -0.873$ |
+| 5 | $(0, 0)$ | $0.047$ | $0.953$ | $\tanh(-0.831) = -0.681$ | $-0.953 \cdot 0.873 - 0.047 \cdot 0.681 = -0.864$ |
+
+: Evolución de una GRU con una sola unidad. {#tbl-gru-ejemplo}
+
+Como muestra la @fig-gru-ejemplo, en $t = 1$ se tiene $z_t \approx 1$, de modo que el estado **se sustituye** por el candidato y guarda el $1$. En $t = 2$ y $t = 3$, $z_t \approx 0$ y el estado **se conserva**. En $t = 4$ llega una nueva escritura: $z_t \approx 1$ y $r_t \approx 0$, así que el candidato **olvida** el valor anterior y el estado pasa a guardar el $-1$.
+
+![Evolución del estado en la GRU del ejemplo.](img/09-redes-neuronales-recurrentes/gru-ejemplo){#fig-gru-ejemplo width=80%}
+
+### LSTM frente a GRU
+
+La siguiente tabla resume las diferencias entre las dos arquitecturas, donde $n$ es el número de unidades ocultas y $d$ el de variables de entrada.
+
+| | LSTM | GRU |
+|---|---|---|
+| Puertas | 3 | 2 |
+| Memoria | $c_t$ y $h_t$ | solo $h_t$ |
+| Parámetros | $4\,n(n + d + 1)$ | $3\,n(n + d + 1)$ |
+| Coste | mayor | ~25 % menor |
+| Rendimiento | parecido en la mayoría de problemas | parecido |
+
+: Comparación entre LSTM y GRU. {#tbl-lstm-gru}
+
+En la práctica, ninguna de las dos es claramente superior: la GRU es algo más ligera y la LSTM algo más flexible, y conviene probar ambas.
+
+:::{#exr-parametros-lstm-gru}
+¿Cuántos parámetros tiene una capa LSTM con 32 unidades y 5 variables de entrada? ¿Y una capa GRU con las mismas dimensiones?
+:::
+
+:::{.callout-note collapse="true"}
+## Solución
+- LSTM: $4 \cdot 32 \cdot (32 + 5 + 1) = 4\,864$ parámetros.
+- GRU: $3 \cdot 32 \cdot (32 + 5 + 1) = 3\,648$ parámetros.
+
+Algunas implementaciones de la GRU, como la de Keras, usan dos sesgos por puerta, y en ese caso el número de parámetros es $3 \cdot 32 \cdot (32 + 5 + 2) = 3\,744$.
+:::
+
+## Uso de las redes recurrentes
+
+Conocidas las arquitecturas, terminamos el capítulo con una serie de recomendaciones prácticas para utilizar redes recurrentes con datos reales, en especial con series temporales financieras.
+
+### Arquitecturas
+
+Las redes recurrentes admiten muchas variantes según el problema:
+
+- **Capas apiladas:** la primera capa devuelve toda la secuencia de estados y la siguiente la procesa.
+- **Redes bidireccionales:** leen la secuencia en ambos sentidos. Son útiles para clasificar secuencias completas, pero **no para predecir el futuro**, ya que utilizarían información que aún no está disponible.
+- **Predicción a varios pasos:** puede hacerse de forma *recursiva*, prediciendo un paso y realimentando la predicción como entrada, lo que acumula errores; o de forma *directa*, con un modelo (o una salida) distinto para cada horizonte.
+- Para texto o secuencias categóricas se usan **representaciones densas** (*embeddings*) y secuencias de longitud homogénea.
+
+### Estabilidad y regularización
+
+Las redes recurrentes son más delicadas de entrenar que las densas. Las siguientes prácticas ayudan a obtener un entrenamiento estable:
+
+- **Inicialización** ortogonal en $W_{hh}$ y de tipo Xavier o He en $W_{xh}$.
+- **Recorte del gradiente**, limitando su norma $L_2$ o su valor absoluto.
+- **Dropout** en las entradas y **dropout recurrente** en el estado, con la misma máscara en todos los pasos.
+- **Regularización $L_2$** y **parada temprana** con un tramo de validación temporal.
+- Una **pérdida** adecuada: error cuadrático medio en regresión y entropía cruzada en clasificación.
+- Fijar **semillas** y repetir el entrenamiento varias veces, porque los resultados varían de una ejecución a otra.
+
+### Diseño de ventanas y preparación de datos
+
+La forma de construir las ventanas y preparar los datos tiene tanta influencia en el resultado como la propia arquitectura:
+
+- La **longitud de la ventana** $L$ debe ser suficiente para capturar la estacionalidad o la dependencia de la serie.
+- El **paso** (*stride*) $s$ entre ventanas consecutivas controla el solapamiento: un paso pequeño da más muestras, pero más correlacionadas.
+- El **escalado** debe ajustarse **solo** con el tramo de entrenamiento, ya sea por ventana o de forma global, para evitar la deriva numérica y la fuga de información.
+- Las **transformaciones** que estabilizan la varianza, como el logaritmo, suelen mejorar el aprendizaje.
+- En series largas conviene usar BPTT truncada y validación temporal para controlar la deriva y el sobreajuste.
+
+### Validación temporal
+
+Al trabajar con series temporales **nunca se barajan las muestras**: el futuro no puede entrenar al pasado. La validación debe respetar el orden temporal, bien con una partición simple en tramos consecutivos, bien con un esquema de *walk-forward* en el que el modelo se reentrena con un tramo de entrenamiento cada vez mayor y se evalúa en el periodo inmediatamente posterior [@hyndman2021, sección 5.10].
+
+```text
+Partición simple:   [====== entrenamiento ======][== validación ==][== test ==]
+
+Walk-forward:       [=== entrenamiento ===][test]
+                    [===== entrenamiento =====][test]
+                    [======= entrenamiento =======][test]
+```
+
+Cuando los objetivos se solapan (por ejemplo, si se predice la volatilidad de los próximos 21 días), hay que dejar un **hueco** entre tramos para evitar que la información del test se cuele en el entrenamiento. Y, como siempre, el conjunto de test se usa **una sola vez**, al final.
+
+### Errores típicos en finanzas
+
+En las aplicaciones financieras hay una serie de errores que se repiten con frecuencia y que pueden dar una imagen engañosamente optimista del modelo:
+
+- La **fuga de información del futuro** (*look-ahead bias*), por ejemplo al escalar con toda la serie o al usar datos que no estaban disponibles en el instante $t$.
+- El **sesgo de supervivencia**, que aparece al usar solo los activos que siguen cotizando hoy.
+- El **sobreajuste por búsqueda**, que consiste en probar cientos de modelos y quedarse con el que mejor funciona en el test.
+- **Ignorar los costes de transacción** al evaluar estrategias de inversión.
+
+### Modelos de referencia obligatorios
+
+Una red neuronal solo es útil si mejora a modelos más sencillos, por lo que siempre hay que compararla con modelos de referencia como el **paseo aleatorio** (mañana igual que hoy), la **media histórica** o los **modelos econométricos** clásicos: ARIMA para los niveles y GARCH o HAR [@corsi2009] para la volatilidad.
+
+En los últimos años el campo ha evolucionado hacia las redes convolucionales temporales (TCN) y los Transformers [@sezer2020]. Las redes recurrentes siguen siendo, no obstante, una base sólida y fácil de entender, y el punto de partida natural para trabajar con secuencias. En el @sec-practica-rnn las pondremos en práctica para predecir la volatilidad del S&P 500.
