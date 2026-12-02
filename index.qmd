@@ -13,9 +13,8 @@ El libro está organizado en los siguientes capítulos:
 - **[Introducción al aprendizaje automático](01-introduccion.qmd)** presenta qué entendemos por aprendizaje automático y qué decisiones hay que tomar al diseñar un sistema que aprende.
 - **[Redes neuronales alimentadas hacia delante](08-redes-neuronales-feed-forward.qmd)** recorre las redes neuronales alimentadas hacia delante: desde la neurona artificial hasta el algoritmo de retropropagación, los optimizadores modernos, las técnicas para evitar el sobreajuste y la diferenciación automática.
 - **[Redes neuronales recurrentes](09-redes-neuronales-recurrentes.qmd)** extiende esas ideas a datos secuenciales con las redes neuronales recurrentes, la retropropagación a través del tiempo y las arquitecturas LSTM y GRU.
-- **[Práctica: predecir la volatilidad del S&P 500](09-redes-neuronales-recurrentes-practica.qmd)**, en el apéndice, propone una práctica guiada en Python para predecir la volatilidad del índice S&P 500 con redes recurrentes.
 
-Para seguir el libro conviene tener nociones básicas de cálculo (derivadas y regla de la cadena), álgebra lineal (vectores y matrices) y estadística. La práctica requiere además algo de soltura con Python.
+Para seguir el libro conviene tener nociones básicas de cálculo (derivadas y regla de la cadena), álgebra lineal (vectores y matrices) y estadística.
 
 ## Licencia
 

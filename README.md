@@ -7,7 +7,6 @@ Manual de aprendizaje automático, con especial atención a las redes neuronales
 1. Introducción al aprendizaje automático.
 2. Redes neuronales alimentadas hacia delante.
 3. Redes neuronales recurrentes.
-4. Apéndice: práctica para predecir la volatilidad del S&P 500.
 
 ## Compilación
 

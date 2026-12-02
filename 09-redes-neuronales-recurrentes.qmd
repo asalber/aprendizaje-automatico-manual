@@ -31,7 +31,7 @@ Las series financieras presentan una serie de regularidades empíricas, conocida
 - La **volatilidad se agrupa**: a días agitados les siguen días agitados, y a días tranquilos, días tranquilos.
 - Por tanto, aunque los rendimientos $r_t$ no estén autocorrelacionados, sus valores absolutos $|r_t|$ y sus cuadrados $r_t^2$ sí lo están, y con mucha memoria.
 
-La consecuencia práctica es importante: predecir el precio de mañana es casi imposible, pero predecir **cuánto se moverá** es mucho más razonable. Por eso la práctica del @sec-practica-rnn se centra en la predicción de la volatilidad.
+La consecuencia práctica es importante: predecir el precio de mañana es casi imposible, pero predecir **cuánto se moverá** es mucho más razonable.
 
 ### De serie temporal a problema supervisado
 
@@ -559,4 +559,4 @@ En las aplicaciones financieras hay una serie de errores que se repiten con frec
 
 Una red neuronal solo es útil si mejora a modelos más sencillos, por lo que siempre hay que compararla con modelos de referencia como el **paseo aleatorio** (mañana igual que hoy), la **media histórica** o los **modelos econométricos** clásicos: ARIMA para los niveles y GARCH o HAR [@corsi2009] para la volatilidad.
 
-En los últimos años el campo ha evolucionado hacia las redes convolucionales temporales (TCN) y los Transformers [@sezer2020]. Las redes recurrentes siguen siendo, no obstante, una base sólida y fácil de entender, y el punto de partida natural para trabajar con secuencias. En el @sec-practica-rnn las pondremos en práctica para predecir la volatilidad del S&P 500.
+En los últimos años el campo ha evolucionado hacia las redes convolucionales temporales (TCN) y los Transformers [@sezer2020]. Las redes recurrentes siguen siendo, no obstante, una base sólida y fácil de entender, y el punto de partida natural para trabajar con secuencias.

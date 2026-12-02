@@ -44,8 +44,6 @@ book:
     - 08-redes-neuronales-feed-forward.qmd
     - 09-redes-neuronales-recurrentes.qmd
     - references.qmd
-  appendices:
-    - 09-redes-neuronales-recurrentes-practica.qmd
 
 bibliography: references.bib
 
