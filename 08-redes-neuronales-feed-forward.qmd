@@ -1,0 +1,864 @@
+---
+lang: es
+---
+
+# Redes neuronales alimentadas hacia delante {#sec-redes-feed-forward}
+
+Las redes neuronales artificiales son hoy la herramienta central del aprendizaje automático. En este capítulo construimos sus fundamentos paso a paso: partimos de la neurona biológica que las inspiró, definimos la neurona artificial y vemos cómo, organizando muchas neuronas en capas, se obtienen modelos capaces de aproximar cualquier función. Después estudiamos cómo aprenden estas redes, con el gradiente descendente y el algoritmo de retropropagación, y repasamos las técnicas que se usan en la práctica para entrenarlas bien. Terminamos con la diferenciación automática, la idea que permite a las bibliotecas modernas calcular gradientes de forma exacta y eficiente.
+
+## De la neurona biológica a la artificial
+
+### La neurona biológica
+
+Las redes neuronales artificiales toman su nombre, y su idea de partida, de las neuronas del sistema nervioso. Una neurona biológica tiene tres partes principales (@fig-neurona-biologica):
+
+- Las **dendritas**, que reciben señales químicas procedentes de otras neuronas.
+- El **soma** o cuerpo celular, que suma (integra) las señales recibidas.
+- El **axón**, por el que, si la suma supera un cierto **umbral**, la neurona dispara un impulso eléctrico (el potencial de acción) que viaja hasta sus terminales.
+
+![Esquema de una neurona biológica.](img/08-redes-neuronales-feed-forward/neurona-biologica){#fig-neurona-biologica width=85%}
+
+Las neuronas se comunican entre sí a través de la **sinapsis**, el pequeño hueco que separa los terminales del axón de una neurona de las dendritas de la siguiente. En ella, los terminales liberan unas sustancias llamadas **neurotransmisores**. Una sinapsis puede ser **excitadora**, si facilita el disparo de la neurona receptora, o **inhibidora**, si lo dificulta, y además tiene una **intensidad** variable. El disparo, en cambio, es **todo o nada**: la neurona dispara o no dispara.
+
+El cerebro humano tiene unos **86 000 millones** de neuronas, cada una conectada con miles de otras. En este contexto, **aprender** consiste en modificar la intensidad de las sinapsis, una propiedad que se conoce como _plasticidad sináptica_. La regla de Hebb (1949) lo resume con una frase célebre: _las neuronas que se activan juntas refuerzan su conexión_.
+
+La neurona artificial traslada estos elementos a un modelo matemático, tal y como resume la siguiente tabla.
+
+| Neurona biológica | Neurona artificial |
+|---|---|
+| Señal en una dendrita | Entrada $x_i$ |
+| Intensidad de la sinapsis (excitadora o inhibidora) | Peso $w_i$ (positivo o negativo) |
+| Integración en el soma | Suma ponderada $z$ |
+| Umbral de disparo | Sesgo $b$ y función de activación $f$ |
+| Impulso por el axón | Salida $\hat{y}$ |
+
+: Correspondencia entre la neurona biológica y la artificial. {#tbl-neurona-biologica-artificial}
+
+### Breve historia
+
+La historia de las redes neuronales ha pasado por épocas de entusiasmo y de desencanto. La siguiente tabla recoge los hitos principales, muchos de los cuales aparecerán a lo largo de este capítulo y del siguiente.
+
+| Año | Hito |
+|---|---|
+| 1943 | McCulloch y Pitts [@mcculloch1943]: primer modelo matemático de neurona |
+| 1958 | Rosenblatt [@rosenblatt1958]: el **perceptrón**, que aprende de ejemplos |
+| 1969 | Minsky y Papert: un perceptrón no aprende el **XOR** |
+| 1986 | Rumelhart, Hinton y Williams: **retropropagación** |
+| 1989 | LeCun: redes convolucionales |
+| 1997 | Hochreiter y Schmidhuber: la **LSTM** |
+| 2012 | AlexNet: comienza el auge del *deep learning* |
+| 2017 | Vaswani et al.: el **Transformer** |
+
+: Hitos en la historia de las redes neuronales. {#tbl-historia}
+
+### La neurona artificial: el perceptrón
+
+El modelo más sencillo de neurona artificial es el perceptrón.
+
+:::{#def-perceptron}
+## Perceptrón
+Un _perceptrón_ es una neurona artificial que calcula una suma ponderada de sus entradas y le aplica una función de activación:
+$$
+z = \sum_{i=1}^{n} w_i x_i + b = \mathbf{w}^\top \mathbf{x} + b,
+\qquad
+\hat{y} = f(z)
+$$
+:::
+
+En esta definición, $x_1, \dots, x_n$ son las **entradas** de la neurona y $w_1, \dots, w_n$ sus **pesos**. El término $b$ es el **sesgo** (*bias*), que equivale a un peso $w_0$ asociado a una entrada constante igual a $1$. La cantidad $z$ se denomina **preactivación** o suma ponderada, $f$ es la **función de activación** y $\hat{y}$ es la **salida** de la neurona, es decir, su predicción, que compararemos con el valor real $y$. La @fig-perceptron muestra el esquema de un perceptrón.
+
+![Esquema del perceptrón.](img/08-redes-neuronales-feed-forward/perceptron){#fig-perceptron width=80%}
+
+### ¿Qué puede aprender una neurona?
+
+Si la neurona clasifica según el signo de $z$, la frontera de decisión entre las dos clases es el conjunto de puntos donde $\mathbf{w}^\top\mathbf{x} + b = 0$, que es un **hiperplano** (una recta cuando solo hay dos entradas). En consecuencia, una neurona sola solo puede resolver problemas **linealmente separables**: puede aprender las funciones lógicas AND y OR, pero no el XOR (@fig-separabilidad).
+
+![Problemas linealmente separables (AND y OR) y no separables (XOR).](img/08-redes-neuronales-feed-forward/separabilidad){#fig-separabilidad width=75%}
+
+Conviene observar que una neurona aislada no es nada nuevo para quien conozca la estadística clásica: con una función sigmoide a la salida es exactamente una **regresión logística**, y con salida lineal es una **regresión lineal**.
+
+## Redes de neuronas
+
+### Las neuronas se organizan en capas
+
+La potencia de una red neuronal no procede de cada neurona por separado, sino de su organización en capas:
+
+- La **capa de entrada** recibe los datos y no realiza ningún cálculo.
+- Las **capas ocultas** extraen características intermedias a partir de las de la capa anterior.
+- La **capa de salida** proporciona la predicción.
+
+Cuando cada neurona recibe todas las salidas de la capa anterior se dice que la capa está **totalmente conectada** o que es **densa**. La @fig-red-multicapa muestra una red multicapa de este tipo.
+
+:::{.callout-important}
+La potencia de cálculo de una sola neurona es muy limitada. La potencia de cálculo del modelo está en la **interconexión de muchas neuronas**.
+:::
+
+![Red neuronal multicapa totalmente conectada.](img/08-redes-neuronales-feed-forward/red-multicapa){#fig-red-multicapa width=75%}
+
+### Notación
+
+Para trabajar con redes de varias capas necesitamos una notación precisa. Consideremos una red con capas $l = 1, \dots, L$. La siguiente tabla recoge los símbolos que usaremos en el resto del capítulo.
+
+| Símbolo | Significado |
+|---|---|
+| $\mathbf{x} = (x_1, \dots, x_n)$ | Entradas, $\mathbf{a}^{(0)} = \mathbf{x}$ |
+| $w^{(l)}_{ij}$ | Peso de la conexión **de** la neurona $j$ de la capa $l-1$ **a** la neurona $i$ de la capa $l$ |
+| $W^{(l)}$, $\mathbf{b}^{(l)}$ | Matriz de pesos (fila $i$ = pesos que llegan a la neurona $i$) y vector de sesgos de la capa $l$ |
+| $\mathbf{z}^{(l)} = W^{(l)}\mathbf{a}^{(l-1)} + \mathbf{b}^{(l)}$ | Preactivaciones de la capa $l$ |
+| $\mathbf{a}^{(l)} = f^{(l)}(\mathbf{z}^{(l)})$ | Activaciones (salidas) de la capa $l$; en capas ocultas también $\mathbf{h}^{(l)}$ |
+| $\hat{\mathbf{y}} = \mathbf{a}^{(L)}$, $\mathbf{y}$ | Salida de la red y valor real |
+| $\mathcal{L}(\hat{\mathbf{y}}, \mathbf{y})$ | Función de coste (pérdida) |
+
+: Notación para redes multicapa. {#tbl-notacion}
+
+### Propagación hacia delante
+
+Con esta notación, el cálculo que realiza una red alimentada hacia delante no es más que una **composición de funciones**: cada capa toma las activaciones de la anterior, calcula sus preactivaciones y les aplica su función de activación. La salida de la red es
+
+$$
+\hat{\mathbf{y}} = f^{(L)}\Big(W^{(L)} \cdots f^{(2)}\big(W^{(2)} f^{(1)}(W^{(1)}\mathbf{x} + \mathbf{b}^{(1)}) + \mathbf{b}^{(2)}\big) \cdots + \mathbf{b}^{(L)}\Big).
+$$
+
+Esta expresión deja clara la importancia de las funciones de activación **no lineales**. Si todas fuesen lineales, la composición de capas sería otra función lineal y la red no ganaría nada con la profundidad: equivaldría a una sola capa.
+
+También permite contar fácilmente el **número de parámetros** del modelo. Una capa densa con $n_{l-1}$ entradas y $n_l$ neuronas tiene una matriz de pesos de tamaño $n_l \times n_{l-1}$ y un vector de $n_l$ sesgos, es decir, $n_l\,(n_{l-1} + 1)$ parámetros.
+
+:::{#exm-numero-parametros}
+Una red con 5 entradas, dos capas ocultas de 32 y 16 neuronas y una neurona de salida (una red 5–32–16–1) tiene
+$$
+32\cdot 6 + 16 \cdot 33 + 1 \cdot 17 = 192 + 528 + 17 = 737
+$$
+parámetros.
+:::
+
+### Teorema de aproximación universal
+
+¿Hasta dónde llega la capacidad expresiva de estas redes? El siguiente resultado, demostrado por @cybenko1989 y @hornik1991, da una respuesta sorprendente.
+
+:::{#thm-aproximacion-universal}
+## Aproximación universal
+Una red con **una sola capa oculta** con suficientes neuronas y activación no lineal puede aproximar **cualquier función continua** en un dominio acotado con la precisión que se quiera.
+:::
+
+Este teorema hay que leerlo con cuidado. Garantiza que existe una red capaz de aproximar la función, pero no dice **cuántas** neuronas hacen falta (pueden ser muchísimas) ni **cómo encontrar** los pesos adecuados. En la práctica, las redes **profundas**, con varias capas ocultas, consiguen la misma capacidad con muchos menos parámetros [véase @goodfellow2016, sección 6.4].
+
+## Tipos de redes, funciones de activación y funciones de coste
+
+### Tipos de redes según el problema
+
+La misma arquitectura interna puede utilizarse para problemas muy distintos. Lo que cambia de un problema a otro es, sobre todo, la **capa de salida** y la **función de coste**. La siguiente tabla resume los casos más habituales con ejemplos tomados de las finanzas.
+
+| Problema | Ejemplo en finanzas | Salida de la red |
+|---|---|---|
+| **Regresión** | Predecir la volatilidad o el precio | Una (o varias) neuronas con valor real |
+| **Clasificación binaria** | ¿Impagará el cliente? ¿Es fraude? | Una neurona con la probabilidad de la clase 1 |
+| **Clasificación multiclase** | *Rating* crediticio (AAA, AA, …) | $K$ neuronas con probabilidades que suman 1 |
+| **Clasificación multietiqueta** | Activos que subirán mañana | $K$ neuronas con probabilidades independientes |
+
+: Tipos de redes según el problema. {#tbl-tipos-problema}
+
+### Tipos de redes según la arquitectura
+
+Por otro lado, las redes se distinguen por la forma en que se conectan sus neuronas (@fig-tipos-redes).
+
+![Principales arquitecturas de redes neuronales.](img/08-redes-neuronales-feed-forward/tipos-redes){#fig-tipos-redes width=85%}
+
+La siguiente tabla describe cada una de ellas y los problemas en los que se usan habitualmente.
+
+| Tipo | Idea | Problemas típicos |
+|---|---|---|
+| **Perceptrón simple** | Una capa, sin capas ocultas | Problemas linealmente separables; equivale a regresión lineal o logística |
+| **Alimentada hacia delante** (MLP, densa) | Capas totalmente conectadas, sin ciclos | Datos tabulares: *scoring* crediticio, valoración, predicción con variables fijas |
+| **Profunda** | Muchas capas ocultas (de cualquier tipo) | Aprender representaciones jerárquicas en problemas complejos |
+| **Convolucional** (CNN) | Filtros locales con pesos compartidos | Imágenes; en series temporales, convoluciones 1D y TCN |
+| **Recurrente o retroalimentada** (RNN, LSTM, GRU) | Ciclos: el estado oculto es una memoria | Secuencias: series temporales, texto, voz |
+| **Autocodificador** | Comprimir la entrada y reconstruirla | Reducción de dimensión, detección de anomalías (fraude) |
+| **Transformer** | Mecanismo de atención | Lenguaje; series largas |
+
+: Tipos de redes según la arquitectura. {#tbl-tipos-arquitectura}
+
+En este capítulo nos centramos en las redes alimentadas hacia delante; las recurrentes son el objeto del @sec-redes-recurrentes.
+
+### Funciones de activación
+
+La función de activación es la pieza que introduce la no linealidad en la red. La @fig-activaciones muestra las más habituales.
+
+![Funciones de activación más habituales.](img/08-redes-neuronales-feed-forward/activaciones){#fig-activaciones width=75%}
+
+Como veremos al estudiar el aprendizaje, no solo importa la función sino también su derivada, ya que es la que determina cómo se propaga el error hacia atrás. La siguiente tabla recoge sus fórmulas, derivadas y rangos.
+
+| Función | $f(z)$ | $f'(z)$ | Rango |
+|---|---|---|---|
+| Escalón | $1$ si $z \ge 0$; $0$ si $z<0$ | $0$ (no definida en $0$) | $\{0, 1\}$ |
+| Lineal | $z$ | $1$ | $\mathbb{R}$ |
+| Sigmoide | $\sigma(z) = \dfrac{1}{1+e^{-z}}$ | $\sigma(z)\,\big(1-\sigma(z)\big)$ | $(0, 1)$ |
+| Tangente hiperbólica | $\tanh(z) = \dfrac{e^{z}-e^{-z}}{e^{z}+e^{-z}}$ | $1-\tanh^2(z)$ | $(-1, 1)$ |
+| ReLU | $\max(0, z)$ | $1$ si $z>0$; $0$ si $z<0$ | $[0, \infty)$ |
+| Leaky ReLU | $z$ si $z>0$; $\alpha z$ si $z \le 0$ | $1$ si $z>0$; $\alpha$ si $z<0$ | $\mathbb{R}$ |
+| Softmax | $\hat{y}_k = \dfrac{e^{z_k}}{\sum_{j=1}^{K} e^{z_j}}$ | $\dfrac{\partial \hat{y}_k}{\partial z_j} = \hat{y}_k(\delta_{kj} - \hat{y}_j)$ | $(0,1)$, suman 1 |
+
+: Funciones de activación, derivadas y rangos. {#tbl-activaciones}
+
+Un detalle práctico importante es que las derivadas de la sigmoide y de la tangente hiperbólica se calculan a partir del propio valor de la función, de modo que se puede reutilizar lo calculado en el paso hacia delante.
+
+Cada función tiene sus ventajas e inconvenientes, y eso determina dónde se utiliza.
+
+| Función | Ventajas | Inconvenientes | Uso habitual |
+|---|---|---|---|
+| Escalón | Simple, interpretable | Derivada nula: no se puede entrenar con gradiente | Perceptrón original de Rosenblatt |
+| Lineal | No acota la salida | No aporta no linealidad | **Salida en regresión** |
+| Sigmoide | Salida interpretable como probabilidad | Se satura; $\sigma' \le 0.25$: **desvanecimiento del gradiente**; no centrada en 0 | **Salida en clasificación binaria**; puertas de LSTM y GRU |
+| Tanh | Centrada en 0, $\tanh' \le 1$ | También se satura | Capas ocultas de **redes recurrentes** (estado $h_t$) |
+| ReLU | Muy barata; no se satura para $z>0$; activaciones dispersas | Neuronas "muertas" si $z<0$ siempre | **Capas ocultas** de redes densas y convolucionales profundas |
+| Leaky ReLU | Evita las neuronas muertas | Un hiperparámetro más ($\alpha$) | Alternativa a ReLU |
+| Softmax | Distribución de probabilidad | Solo tiene sentido en la salida | **Salida en clasificación multiclase** |
+
+: Propiedades y usos de las funciones de activación. {#tbl-activaciones-usos}
+
+En los Transformers se usan además variantes suaves de ReLU como **GELU** o **Swish**.
+
+### Funciones de coste para regresión
+
+Para que una red aprenda necesitamos medir cuánto se equivoca. Esa es la misión de la función de coste (o de pérdida), que mide la discrepancia entre la predicción $\hat{y}$ y el valor real $y$ en un conjunto de $N$ ejemplos. En los problemas de regresión las más utilizadas son las siguientes.
+
+| Coste | Fórmula | Derivada respecto a $\hat{y}_k$ | Cuándo |
+|---|---|---|---|
+| Error cuadrático medio (MSE) | $\dfrac{1}{N}\sum_{k}(y_k-\hat{y}_k)^2$ | $\dfrac{2}{N}(\hat{y}_k-y_k)$ | Por defecto; penaliza mucho los errores grandes |
+| Error absoluto medio (MAE) | $\dfrac{1}{N}\sum_{k}\lvert y_k-\hat{y}_k\rvert$ | $\dfrac{1}{N}\operatorname{sign}(\hat{y}_k-y_k)$ | Robusto frente a valores atípicos |
+| Huber | cuadrático si $\lvert e\rvert \le \delta$, lineal si no | acotada | Compromiso entre los dos |
+
+: Funciones de coste para regresión. {#tbl-coste-regresion}
+
+En los ejemplos de este capítulo usaremos, para cada ejemplo, el coste $\mathcal{L} = \tfrac12 (y - \hat{y})^2$. El factor $\tfrac12$ no cambia el mínimo y simplifica la derivada, que queda $\partial\mathcal{L}/\partial\hat{y} = \hat{y} - y$.
+
+### Funciones de coste para clasificación
+
+En clasificación la salida de la red se interpreta como una probabilidad, y la función de coste natural es la entropía cruzada. Cuando la salida es una sigmoide (clasificación binaria) se utiliza la **entropía cruzada binaria**
+
+$$
+\mathcal{L} = -\big[\,y \ln \hat{y} + (1-y)\ln(1-\hat{y})\,\big],
+$$
+
+y cuando la salida es una softmax y la clase real $y$ está codificada *one-hot*, la **entropía cruzada categórica**
+
+$$
+\mathcal{L} = -\sum_{k=1}^{K} y_k \ln \hat{y}_k.
+$$
+
+La entropía cruzada penaliza mucho las predicciones **seguras y equivocadas**: si $y = 1$ y $\hat{y} \to 0$, el coste tiende a infinito. Además, combinada con la activación de salida adecuada, su gradiente respecto a la preactivación es muy sencillo:
+
+$$
+\frac{\partial \mathcal{L}}{\partial z} = \hat{y} - y.
+$$
+
+#### El índice de Gini
+
+En los árboles de decisión es habitual medir la impureza de un nodo con el índice de Gini en lugar de con la entropía. Merece la pena ver qué relación guarda con las funciones de coste de las redes neuronales.
+
+:::{#def-indice-gini}
+## Índice de Gini
+Para una distribución de probabilidad $p = (p_1, \dots, p_K)$ sobre $K$ clases, el _índice de Gini_ (o impureza de Gini) es
+$$
+G(p) = \sum_{k=1}^{K} p_k (1 - p_k) = 1 - \sum_{k=1}^{K} p_k^2
+$$
+:::
+
+El índice de Gini es la probabilidad de que dos elementos elegidos al azar sean de **clases distintas**. Vale $0$ cuando toda la probabilidad está concentrada en una clase y alcanza su máximo, $1 - 1/K$, con la distribución uniforme. Es el criterio habitual para elegir las divisiones en los árboles de decisión de tipo CART [@breiman1984].
+
+:::{#exm-gini}
+Para la distribución $p = (0.7, 0.2, 0.1)$, el índice de Gini vale $G = 1 - (0.49 + 0.04 + 0.01) = 0.46$, mientras que la entropía vale $H = -\sum_k p_k \ln p_k = 0.80$.
+:::
+
+Como muestra la @fig-gini-entropia, las dos medidas se comportan de forma muy parecida: valen $0$ en las distribuciones puras y son máximas en la uniforme. El índice de Gini tiene la ventaja de ser más barato de calcular, porque no usa logaritmos.
+
+![Índice de Gini frente a entropía para dos clases.](img/08-redes-neuronales-feed-forward/gini-entropia){#fig-gini-entropia width=85%}
+
+El coste asociado al índice de Gini es el **coste cuadrático** o de **Brier**:
+
+$$
+\mathcal{L} = \sum_{k=1}^{K} (\hat{y}_k - y_k)^2.
+$$
+
+Si las etiquetas siguen la distribución $p$, el coste esperado es mínimo cuando $\hat{y} = p$, y ese mínimo es precisamente $G(p)$. Ocurre lo mismo con la entropía cruzada, cuyo mínimo es la entropía $H(p)$ [@gneiting2007]. El coste de Brier está **acotado** (vale como mucho $2$), por lo que penaliza menos las predicciones seguras y equivocadas y es más robusto frente a etiquetas erróneas. Sin embargo, con salida softmax su gradiente se anula cuando la salida se satura, de modo que la red **aprende más despacio**. Por eso en redes neuronales se prefiere la entropía cruzada.
+
+### Salida y coste según el problema
+
+Podemos ahora completar la tabla de tipos de problemas con la activación de salida y la función de coste adecuadas para cada uno.
+
+| Problema | Neuronas de salida | Activación de salida | Coste |
+|---|---|---|---|
+| Regresión | 1 por variable | Lineal | MSE, MAE o Huber |
+| Clasificación binaria | 1 | Sigmoide | Entropía cruzada binaria |
+| Multiclase | $K$ | Softmax | Entropía cruzada categórica |
+| Multietiqueta | $K$ | Sigmoide | Entropía cruzada binaria |
+
+: Capa de salida y función de coste según el problema. {#tbl-salida-coste}
+
+## Aprendizaje: el gradiente descendente
+
+### La idea
+
+Entrenar una red consiste en buscar los pesos que **minimizan** el coste $\mathcal{L}(\mathbf{w})$. Como el coste es una función diferenciable de los pesos, podemos usar su gradiente como brújula: el gradiente $\nabla \mathcal{L}$ apunta hacia donde el coste **crece** más rápido, así que basta con avanzar en sentido contrario.
+
+:::{#def-gradiente-descendente}
+## Gradiente descendente
+En cada paso, cada peso $w$ se mueve en sentido contrario a la **derivada parcial** del coste con respecto a ese peso:
+$$
+w \leftarrow w - \eta \, \frac{\partial \mathcal{L}}{\partial w}
+$$
+donde $\eta > 0$ es la _tasa de aprendizaje_. El vector de todas las derivadas parciales es el gradiente $\nabla \mathcal{L}$.
+:::
+
+### El algoritmo
+
+Aplicado ejemplo a ejemplo, el algoritmo del gradiente descendente para una neurona es el siguiente:
+
+1. **Inicializar** los pesos con valores aleatorios pequeños.
+2. Para cada ejemplo $(\mathbf{x}, y)$:
+   a. **Paso hacia delante:** calcular $z$ y $\hat{y}$.
+   b. Calcular el **coste** $\mathcal{L}(\hat{y}, y)$.
+   c. Calcular el **gradiente** $\partial\mathcal{L}/\partial w_i$ y $\partial\mathcal{L}/\partial b$.
+   d. **Actualizar** cada peso: $w_i \leftarrow w_i - \eta\, \partial\mathcal{L}/\partial w_i$.
+3. Repetir el paso 2 durante varias **épocas** (pasadas completas por los datos) hasta que el coste deje de bajar.
+
+### Ejemplo: aprender el AND con una neurona
+
+Para ver el algoritmo en funcionamiento vamos a entrenar una única neurona para que aprenda la función lógica AND (@fig-red-and), cuya tabla de verdad es la siguiente.
+
+| $x_1$ | $x_2$ | $y = x_1 \wedge x_2$ |
+|:---:|:---:|:---:|
+| 0 | 0 | 0 |
+| 0 | 1 | 0 |
+| 1 | 0 | 0 |
+| 1 | 1 | 1 |
+
+: Tabla de verdad del AND. {#tbl-and}
+
+![Neurona para aprender el AND.](img/08-redes-neuronales-feed-forward/red-and){#fig-red-and width=60%}
+
+:::{#exm-and}
+Entrenamos una neurona con activación **sigmoide** y coste $\mathcal{L} = \tfrac12 (y-\hat{y})^2$ para que aprenda el AND, partiendo de los pesos $w_1 = 0.3$, $w_2 = -0.1$, $b = 0.2$ con tasa de aprendizaje $\eta = 0.5$.
+:::
+
+#### Las derivadas: regla de la cadena
+
+Para aplicar el gradiente descendente necesitamos las derivadas del coste respecto a cada peso. El coste depende de $w_i$ a través de una cadena de funciones, $w_i \to z \to \hat{y} \to \mathcal{L}$, así que basta con aplicar la regla de la cadena:
+
+$$
+\frac{\partial \mathcal{L}}{\partial w_i}
+= \underbrace{\frac{\partial \mathcal{L}}{\partial \hat{y}}}_{\hat{y} - y}
+\cdot \underbrace{\frac{\partial \hat{y}}{\partial z}}_{\hat{y}(1-\hat{y})}
+\cdot \underbrace{\frac{\partial z}{\partial w_i}}_{x_i}
+= \delta \, x_i,
+\qquad
+\frac{\partial \mathcal{L}}{\partial b} = \delta,
+$$
+
+donde hemos llamado **término de error** de la neurona a
+
+$$
+\delta = \frac{\partial \mathcal{L}}{\partial z} = (\hat{y} - y)\,\hat{y}\,(1 - \hat{y}).
+$$
+
+Las reglas de actualización quedan, por tanto,
+
+$$
+w_i \leftarrow w_i - \eta\,\delta\,x_i, \qquad b \leftarrow b - \eta\,\delta.
+$$
+
+#### Primer ejemplo paso a paso
+
+Tomemos el primer ejemplo, $\mathbf{x} = (0, 0)$ con $y = 0$:
+
+1. **Paso hacia delante:** $z = 0.3 \cdot 0 - 0.1 \cdot 0 + 0.2 = 0.2$, y $\hat{y} = \sigma(0.2) = 0.5498$.
+2. **Coste:** $\mathcal{L} = \tfrac12 (0 - 0.5498)^2 = 0.1512$.
+3. **Término de error:** $\delta = (0.5498 - 0)\cdot 0.5498 \cdot 0.4502 = 0.5498 \cdot 0.2475 = 0.1361$.
+4. **Gradientes:** $\dfrac{\partial\mathcal{L}}{\partial w_1} = \delta \cdot 0 = 0$, $\dfrac{\partial\mathcal{L}}{\partial w_2} = \delta \cdot 0 = 0$ y $\dfrac{\partial\mathcal{L}}{\partial b} = 0.1361$.
+5. **Actualización:** $w_1 = 0.3$, $w_2 = -0.1$ y $b = 0.2 - 0.5 \cdot 0.1361 = 0.1320$.
+
+Observemos que, como las entradas son nulas, los pesos $w_1$ y $w_2$ **no cambian**: no han contribuido al error. Solo se corrige el sesgo, que baja para que la salida se acerque a 0.
+
+#### Primera época completa
+
+Repitiendo el proceso con los cuatro ejemplos, uno tras otro, se completa la primera época. La siguiente tabla muestra cómo evolucionan los pesos.
+
+| $x_1$ | $x_2$ | $y$ | $z$ | $\hat{y}$ | $\delta$ | $w_1$ | $w_2$ | $b$ |
+|:---:|:---:|:---:|---:|---:|---:|---:|---:|---:|
+| | | | | | | 0.3000 | −0.1000 | 0.2000 |
+| 0 | 0 | 0 | 0.2000 | 0.5498 | 0.1361 | 0.3000 | −0.1000 | 0.1320 |
+| 0 | 1 | 0 | 0.0320 | 0.5080 | 0.1270 | 0.3000 | −0.1635 | 0.0685 |
+| 1 | 0 | 0 | 0.3685 | 0.5911 | 0.1429 | 0.2286 | −0.1635 | −0.0030 |
+| 1 | 1 | 1 | 0.0621 | 0.5155 | −0.1210 | 0.2891 | −0.1030 | 0.0575 |
+
+: Primera época del entrenamiento del AND, ejemplo a ejemplo. {#tbl-and-epoca}
+
+La tabla permite apreciar la lógica de la regla de actualización: si $\hat{y} > y$ entonces $\delta > 0$ y los pesos de las entradas activas **bajan**; si $\hat{y} < y$, **suben**. Los pesos de la última fila son los de partida para la segunda época.
+
+#### Evolución de la frontera de decisión
+
+La recta $w_1x_1 + w_2x_2 + b = 0$ separa los puntos con $\hat{y} > 0.5$ de los puntos con $\hat{y} < 0.5$. Como se ve en la @fig-frontera-and, tras la primera época esta recta aún no separa bien las clases, pero tras 1000 épocas deja el punto $(1,1)$ a un lado y los demás al otro.
+
+![Evolución de la frontera de decisión durante el aprendizaje del AND.](img/08-redes-neuronales-feed-forward/frontera-and){#fig-frontera-and width=85%}
+
+La siguiente tabla muestra las salidas de la red y el coste medio en distintos momentos del entrenamiento.
+
+| Época | $\hat{y}$ para (0,0), (0,1), (1,0), (1,1) | Coste medio |
+|---:|---|---:|
+| 1 | 0.514, 0.489, 0.586, 0.561 | 0.130 |
+| 100 | 0.051, 0.257, 0.265, 0.699 | 0.029 |
+| 1000 | 0.001, 0.081, 0.081, 0.904 | 0.003 |
+
+: Evolución de las salidas y del coste durante el entrenamiento del AND. {#tbl-and-evolucion}
+
+Desde la época 22 todas las salidas quedan del lado correcto de 0.5. Tras 1000 épocas los pesos son $w_1 \approx w_2 \approx 4.67$ y $b \approx -7.09$, y la frontera de decisión es la recta $x_1 + x_2 = 1.52$.
+
+:::{#exr-or}
+Repite los cálculos de la primera época para la función OR. ¿Qué signo acabará teniendo $b$?
+:::
+
+### La tasa de aprendizaje
+
+La tasa de aprendizaje $\eta$ controla el tamaño de los pasos y tiene una influencia enorme en el entrenamiento (@fig-descenso-gradiente). Si es **demasiado pequeña**, el algoritmo converge muy despacio; si es **demasiado grande**, oscila alrededor del mínimo o incluso diverge. Los valores de partida habituales están entre $10^{-3}$ y $10^{-1}$ con el gradiente descendente simple, y en torno a $10^{-3}$ con el optimizador Adam, que veremos más adelante.
+
+![Efecto de la tasa de aprendizaje en el gradiente descendente.](img/08-redes-neuronales-feed-forward/descenso-gradiente){#fig-descenso-gradiente width=75%}
+
+Elegir bien la tasa de aprendizaje es tan importante que existen métodos que **la adaptan** durante el entrenamiento, como veremos en la @sec-entrenamiento-practica. Para profundizar en estas ideas puede consultarse el capítulo 1 de @nielsen2015.
+
+## Retropropagación
+
+### Por qué hace falta una capa oculta: el XOR
+
+Hemos visto que una neurona aislada solo puede resolver problemas linealmente separables. El ejemplo clásico de problema que no lo es es la función XOR (o exclusivo).
+
+| $x_1$ | $x_2$ | $y = x_1 \oplus x_2$ |
+|:---:|:---:|:---:|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | 0 |
+
+: Tabla de verdad del XOR. {#tbl-xor}
+
+No existe ninguna recta que separe los unos de los ceros. Sin embargo, el problema se resuelve fácilmente con dos neuronas ocultas: cada una traza una recta (algo parecido a un OR y a un AND) y la neurona de salida las combina, ya que $x_1 \oplus x_2 = (x_1 \vee x_2) \wedge \neg (x_1 \wedge x_2)$.
+
+Aparece entonces una dificultad nueva. Para entrenar la neurona de salida sabemos cuál es la respuesta correcta, pero no conocemos cuál debería ser la salida "correcta" de las neuronas ocultas. **¿Cómo repartimos el error entre ellas?** La respuesta a esta pregunta es el algoritmo de retropropagación.
+
+### Una red 2–2–1
+
+Para desarrollar el algoritmo trabajaremos con la red de la @fig-red-xor, con dos entradas, dos neuronas ocultas y una neurona de salida. Todas las neuronas usan la función sigmoide y el coste es $\mathcal{L} = \tfrac12 (y - \hat{y})^2$.
+
+![Red 2–2–1 para aprender el XOR.](img/08-redes-neuronales-feed-forward/red-xor){#fig-red-xor width=85%}
+
+### Regla de la cadena en la capa de salida
+
+Empecemos por los pesos de la capa de salida. El peso $w^{(2)}_{1j}$, que une la neurona oculta $j$ con la salida, influye en el coste por el camino $w^{(2)}_{1j} \to z^{(2)} \to \hat{y} \to \mathcal{L}$. Aplicando la regla de la cadena,
+
+$$
+\frac{\partial \mathcal{L}}{\partial w^{(2)}_{1j}}
+= \frac{\partial \mathcal{L}}{\partial \hat{y}}
+\cdot \frac{\partial \hat{y}}{\partial z^{(2)}}
+\cdot \frac{\partial z^{(2)}}{\partial w^{(2)}_{1j}}
+= \underbrace{(\hat{y} - y)\,\hat{y}(1-\hat{y})}_{\delta^{(2)}} \cdot h_j,
+\qquad
+\frac{\partial \mathcal{L}}{\partial b^{(2)}} = \delta^{(2)}.
+$$
+
+Es exactamente lo mismo que en el ejemplo del AND, con las salidas ocultas $h_j$ en el papel de las entradas.
+
+### Regla de la cadena en la capa oculta
+
+Para los pesos de la capa oculta la cadena es más larga. El peso $w^{(1)}_{jk}$, que une la entrada $k$ con la neurona oculta $j$, influye en el coste a través de $h_j$, siguiendo el camino $w^{(1)}_{jk} \to z^{(1)}_j \to h_j \to z^{(2)} \to \hat{y} \to \mathcal{L}$:
+
+$$
+\frac{\partial \mathcal{L}}{\partial w^{(1)}_{jk}}
+= \underbrace{\frac{\partial \mathcal{L}}{\partial \hat{y}}
+\cdot \frac{\partial \hat{y}}{\partial z^{(2)}}}_{\delta^{(2)}}
+\cdot \underbrace{\frac{\partial z^{(2)}}{\partial h_j}}_{w^{(2)}_{1j}}
+\cdot \underbrace{\frac{\partial h_j}{\partial z^{(1)}_j}}_{h_j(1-h_j)}
+\cdot \underbrace{\frac{\partial z^{(1)}_j}{\partial w^{(1)}_{jk}}}_{x_k}
+= \delta^{(1)}_j \, x_k,
+$$
+
+donde el término de error de la neurona oculta $j$ es
+
+$$
+\delta^{(1)}_j = \delta^{(2)}\, w^{(2)}_{1j}\, h_j(1-h_j),
+\qquad
+\frac{\partial \mathcal{L}}{\partial b^{(1)}_j} = \delta^{(1)}_j.
+$$
+
+Esta fórmula contiene la idea clave del algoritmo: el error de una neurona oculta es el error de la salida **repartido según el peso** que la une con ella. Además, se calcula **hacia atrás**, reutilizando el valor de $\delta^{(2)}$ ya calculado.
+
+### El algoritmo de retropropagación
+
+La @fig-red-xor-retro resume el flujo de cálculo: primero se propagan las entradas hacia delante para obtener las activaciones, y después se propagan los errores $\delta$ hacia atrás, desde la salida hasta la primera capa.
+
+![Flujo de la retropropagación en la red 2–2–1.](img/08-redes-neuronales-feed-forward/red-xor-retro){#fig-red-xor-retro width=55%}
+
+Una vez conocidos todos los $\delta$, todos los pesos se actualizan con la misma regla, $w \leftarrow w - \eta \cdot \delta_{\text{destino}} \cdot a_{\text{origen}}$: el error de la neurona a la que llega la conexión por la activación de la neurona de la que sale. En la red 2–2–1 esto se traduce en
+
+$$
+w^{(2)}_{1j} \leftarrow w^{(2)}_{1j} - \eta\, \delta^{(2)}\, h_j,
+\qquad
+w^{(1)}_{jk} \leftarrow w^{(1)}_{jk} - \eta\, \delta^{(1)}_j\, x_k,
+\qquad
+b \leftarrow b - \eta\, \delta.
+$$
+
+### Ejemplo numérico
+
+:::{#exm-xor}
+Entrenamos la red 2–2–1 para que aprenda el XOR con $\eta = 0.5$ y los pesos iniciales
+$$
+W^{(1)} = \begin{pmatrix} 0.2 & 0.4 \\ -0.3 & 0.1 \end{pmatrix},\;
+\mathbf{b}^{(1)} = \begin{pmatrix} -0.4 \\ 0.2 \end{pmatrix},\;
+W^{(2)} = \begin{pmatrix} 0.3 & -0.2 \end{pmatrix},\;
+b^{(2)} = 0.1
+$$
+y tomamos el ejemplo $\mathbf{x} = (1, 1)$, $y = 0$.
+:::
+
+#### Paso hacia delante
+
+La @fig-red-xor-ejemplo muestra la red con los pesos iniciales y los valores calculados en el paso hacia delante, que se detallan en la tabla siguiente.
+
+![Paso hacia delante para el ejemplo $\mathbf{x} = (1, 1)$.](img/08-redes-neuronales-feed-forward/red-xor-ejemplo){#fig-red-xor-ejemplo width=60%}
+
+| Cálculo | Valor |
+|---|---|
+| $z^{(1)}_1 = 0.2 \cdot 1 + 0.4 \cdot 1 - 0.4$ | $0.2$ |
+| $z^{(1)}_2 = -0.3 \cdot 1 + 0.1 \cdot 1 + 0.2$ | $0$ |
+| $h_1 = \sigma(0.2)$, $\; h_2 = \sigma(0)$ | $0.5498$, $\; 0.5$ |
+| $z^{(2)} = 0.3 \cdot 0.5498 - 0.2 \cdot 0.5 + 0.1$ | $0.1649$ |
+| $\hat{y} = \sigma(0.1649)$ | $0.5411$ |
+| $\mathcal{L} = \tfrac12 (0 - 0.5411)^2$ | $0.1464$ |
+
+: Paso hacia delante en la red 2–2–1. {#tbl-xor-adelante}
+
+#### Paso hacia atrás
+
+Empezamos calculando el error de la capa de salida y los gradientes de sus pesos.
+
+| Cálculo | Valor |
+|---|---|
+| $\delta^{(2)} = (\hat{y} - y)\,\hat{y}(1-\hat{y}) = 0.5411 \cdot 0.2483$ | $0.1344$ |
+| $\partial\mathcal{L}/\partial w^{(2)}_{11} = \delta^{(2)} h_1 = 0.1344 \cdot 0.5498$ | $0.0739$ |
+| $\partial\mathcal{L}/\partial w^{(2)}_{12} = \delta^{(2)} h_2 = 0.1344 \cdot 0.5$ | $0.0672$ |
+| $\partial\mathcal{L}/\partial b^{(2)} = \delta^{(2)}$ | $0.1344$ |
+
+: Paso hacia atrás en la capa de salida. {#tbl-xor-atras-salida}
+
+A continuación propagamos el error a la capa oculta. Es importante usar los pesos $w^{(2)}$ **antiguos**, porque todos los gradientes deben calcularse en el mismo punto antes de actualizar ningún peso.
+
+| Cálculo | Valor |
+|---|---|
+| $\delta^{(1)}_1 = \delta^{(2)}\, w^{(2)}_{11}\, h_1(1-h_1) = 0.1344 \cdot 0.3 \cdot 0.2475$ | $0.0100$ |
+| $\delta^{(1)}_2 = \delta^{(2)}\, w^{(2)}_{12}\, h_2(1-h_2) = 0.1344 \cdot (-0.2) \cdot 0.25$ | $-0.0067$ |
+| $\partial\mathcal{L}/\partial w^{(1)}_{1k} = \delta^{(1)}_1 x_k$, $\;\partial\mathcal{L}/\partial w^{(1)}_{2k} = \delta^{(1)}_2 x_k$ | $0.0100$, $\;-0.0067$ |
+
+: Paso hacia atrás en la capa oculta. {#tbl-xor-atras-oculta}
+
+#### Actualización de los pesos
+
+Por último, actualizamos cada peso con la regla $w \leftarrow w - 0.5 \cdot \partial\mathcal{L}/\partial w$.
+
+| Peso | Antes | Gradiente | Después |
+|---|---:|---:|---:|
+| $w^{(2)}_{11}$ | 0.3000 | 0.0739 | 0.2631 |
+| $w^{(2)}_{12}$ | −0.2000 | 0.0672 | −0.2336 |
+| $b^{(2)}$ | 0.1000 | 0.1344 | 0.0328 |
+| $w^{(1)}_{11}$, $w^{(1)}_{12}$ | 0.2000, 0.4000 | 0.0100 | 0.1950, 0.3950 |
+| $b^{(1)}_1$ | −0.4000 | 0.0100 | −0.4050 |
+| $w^{(1)}_{21}$, $w^{(1)}_{22}$ | −0.3000, 0.1000 | −0.0067 | −0.2966, 0.1034 |
+| $b^{(1)}_2$ | 0.2000 | −0.0067 | 0.2034 |
+
+: Actualización de los pesos de la red 2–2–1. {#tbl-xor-actualizacion}
+
+Con los nuevos pesos, la red da para el mismo ejemplo $\hat{y} = 0.5148$ y $\mathcal{L} = 0.1325$: **el coste ha bajado** respecto al valor inicial de 0.1464. Si repetimos el proceso ejemplo a ejemplo con $\eta = 0.5$, tras unas **2 300 épocas** la red da $\hat{y} = (0.06,\ 0.92,\ 0.92,\ 0.10)$ para las entradas $(0,0), (0,1), (1,0), (1,1)$, es decir, **ha aprendido el XOR**. Conviene advertir, no obstante, que con otros pesos iniciales la red puede quedarse atascada en un mínimo local, por lo que es recomendable probar varias semillas aleatorias.
+
+:::{#exr-xor}
+Calcula la actualización de los pesos para el ejemplo $\mathbf{x} = (0, 1)$, $y = 1$ partiendo de los pesos iniciales del @exm-xor.
+:::
+
+### Retropropagación en general
+
+Todo lo anterior se generaliza sin dificultad a una red de $L$ capas con cualquier función de activación. En forma matricial, y denotando por $\odot$ el producto elemento a elemento, las ecuaciones de la retropropagación son
+
+$$
+\begin{aligned}
+\boldsymbol{\delta}^{(L)} &= \nabla_{\hat{\mathbf{y}}}\mathcal{L} \odot f'^{(L)}(\mathbf{z}^{(L)}) \\
+\boldsymbol{\delta}^{(l)} &= \big(W^{(l+1)}\big)^{\!\top} \boldsymbol{\delta}^{(l+1)} \odot f'^{(l)}(\mathbf{z}^{(l)}), \qquad l = L-1, \dots, 1 \\
+\frac{\partial \mathcal{L}}{\partial W^{(l)}} &= \boldsymbol{\delta}^{(l)} \big(\mathbf{a}^{(l-1)}\big)^{\!\top},
+\qquad
+\frac{\partial \mathcal{L}}{\partial \mathbf{b}^{(l)}} = \boldsymbol{\delta}^{(l)}
+\end{aligned}
+$$
+
+De estas ecuaciones se desprenden varias consecuencias prácticas:
+
+- El coste de calcular el gradiente es aproximadamente **dos veces** el del paso hacia delante, sea cual sea el número de pesos. Esta eficiencia es la que hizo posible entrenar redes grandes [@rumelhart1986].
+- Los pesos deben inicializarse **al azar**: si todos fueran iguales, todas las neuronas ocultas de una capa recibirían el mismo error y aprenderían lo mismo (problema de la simetría).
+- Si las derivadas $f'$ son pequeñas, los $\delta$ **se desvanecen** al bajar por las capas. Es el mismo problema que encontraremos en las redes recurrentes en el @sec-redes-recurrentes.
+
+Un tratamiento más detallado puede encontrarse en @goodfellow2016, sección 6.5.
+
+## Entrenamiento en la práctica {#sec-entrenamiento-practica}
+
+El algoritmo de retropropagación nos da el gradiente, pero entrenar bien una red requiere tomar muchas otras decisiones: cada cuántos ejemplos se actualizan los pesos, durante cuánto tiempo se entrena, qué optimizador se usa y cómo se evita el sobreajuste.
+
+### Formas de actualizar los pesos
+
+En el ejemplo del XOR actualizábamos los pesos después de cada ejemplo, pero no es la única opción. En general, el gradiente se promedia sobre un conjunto $B$ de ejemplos antes de actualizar:
+
+$$
+\mathbf{g} = \frac{1}{|B|}\sum_{k \in B} \nabla_{\mathbf{w}} \mathcal{L}_k,
+\qquad
+\mathbf{w} \leftarrow \mathbf{w} - \eta\, \mathbf{g}.
+$$
+
+Según el tamaño de $B$ se distinguen tres modalidades.
+
+| Modalidad | $\lvert B\rvert$ | Pasos por época | Características |
+|---|---|---|---|
+| Ejemplo a ejemplo (*online*) | 1 | $N$ | Ruidoso y errático; no se puede paralelizar |
+| Por lotes (*batch*) | $N$ | 1 | Exacto y estable; lento con muchos datos |
+| Por minilotes (*mini-batch*) | 32–256 | $\lceil N/\lvert B\rvert \rceil$ | Equilibrio; se puede paralelizar |
+
+: Formas de actualizar los pesos. {#tbl-lotes}
+
+Los minilotes ofrecen el mejor equilibrio entre estabilidad y velocidad, y son la opción **habitual** en la práctica.
+
+### ¿Cuántas épocas?
+
+Una **época** es una pasada completa por los datos de entrenamiento. No hay una fórmula para saber cuántas épocas hacen falta: se decide **observando el error de validación**. Como muestra la @fig-curvas-aprendizaje, el error de entrenamiento suele seguir bajando indefinidamente, mientras que el de validación deja de mejorar a partir de cierto momento y luego empieza a subir.
+
+![Curvas de aprendizaje: error de entrenamiento y de validación.](img/08-redes-neuronales-feed-forward/curvas-aprendizaje){#fig-curvas-aprendizaje width=50%}
+
+La técnica de **parada temprana** (*early stopping*) consiste en detener el entrenamiento cuando el error de validación no mejora durante un número fijado de épocas, llamado *paciencia*, y quedarse con los mejores pesos encontrados. En la práctica se fija un número máximo de épocas alto (entre 100 y 1000) y se deja que sea la parada temprana la que decida cuándo parar.
+
+### Momentum
+
+El gradiente descendente simple tiene un problema en los valles alargados de la función de coste: el gradiente apunta casi perpendicularmente al fondo del valle y el algoritmo zigzaguea de una pared a otra avanzando muy poco. El método del **momentum** [@polyak1964] corrige este comportamiento acumulando una especie de "velocidad" con los gradientes pasados. Si llamamos $\mathbf{g}_t = \nabla\mathcal{L}(\boldsymbol{\theta}_{t-1})$ al gradiente en el paso $t$,
+
+$$
+\begin{aligned}
+\mathbf{v}_t &= \beta\, \mathbf{v}_{t-1} + \mathbf{g}_t, \qquad \mathbf{v}_0 = \mathbf{0} \\
+\boldsymbol{\theta}_t &= \boldsymbol{\theta}_{t-1} - \eta\, \mathbf{v}_t.
+\end{aligned}
+$$
+
+Desarrollando la recurrencia se obtiene $\mathbf{v}_t = \mathbf{g}_t + \beta\,\mathbf{g}_{t-1} + \beta^2\,\mathbf{g}_{t-2} + \cdots$, es decir, una media exponencial de los gradientes pasados; el valor típico es $\beta = 0.9$. Si los gradientes apuntan siempre en la misma dirección, el paso efectivo crece hasta $\eta/(1-\beta) = 10\,\eta$; si cambian de signo, como ocurre en el zigzag, se **cancelan** y la oscilación se amortigua.
+
+La variante de **Nesterov** [@sutskever2013] evalúa el gradiente en el punto adelantado $\boldsymbol{\theta}_{t-1} - \eta\beta\,\mathbf{v}_{t-1}$, lo que le permite corregir la dirección antes.
+
+### RMSProp
+
+Otra forma de mejorar el gradiente descendente es adaptar la tasa de aprendizaje **de cada parámetro** por separado. RMSProp (*Root Mean Square Propagation*), propuesto por @hinton2012 en su curso *Neural Networks for Machine Learning*, divide el gradiente de cada parámetro por la magnitud reciente de ese gradiente (todas las operaciones son elemento a elemento):
+
+$$
+\begin{aligned}
+\mathbf{s}_t &= \rho\, \mathbf{s}_{t-1} + (1-\rho)\, \mathbf{g}_t^2 \\
+\boldsymbol{\theta}_t &= \boldsymbol{\theta}_{t-1} - \frac{\eta}{\sqrt{\mathbf{s}_t} + \varepsilon}\, \mathbf{g}_t
+\end{aligned}
+$$
+
+Aquí $\mathbf{s}_t$ es una media móvil exponencial del **cuadrado** del gradiente, de modo que $\sqrt{\mathbf{s}_t}$ es su raíz cuadrática media. Así, las direcciones con gradientes grandes reciben pasos **pequeños** y al revés, lo que iguala los avances en todas las direcciones. Los valores típicos son $\rho = 0.9$, $\eta = 10^{-3}$ y $\varepsilon \approx 10^{-7}$, un valor pequeño que evita dividir por cero.
+
+### Adam
+
+El optimizador **Adam** (*Adaptive Moment Estimation*) [@kingma2015] combina las dos ideas anteriores: el momentum, que es una estimación del primer momento del gradiente, y RMSProp, que estima su segundo momento.
+
+$$
+\begin{aligned}
+\mathbf{m}_t &= \beta_1\, \mathbf{m}_{t-1} + (1-\beta_1)\, \mathbf{g}_t && \text{media del gradiente} \\
+\mathbf{v}_t &= \beta_2\, \mathbf{v}_{t-1} + (1-\beta_2)\, \mathbf{g}_t^2 && \text{media del gradiente al cuadrado} \\
+\hat{\mathbf{m}}_t &= \frac{\mathbf{m}_t}{1-\beta_1^t}, \qquad \hat{\mathbf{v}}_t = \frac{\mathbf{v}_t}{1-\beta_2^t} && \text{corrección del sesgo} \\
+\boldsymbol{\theta}_t &= \boldsymbol{\theta}_{t-1} - \eta\, \frac{\hat{\mathbf{m}}_t}{\sqrt{\hat{\mathbf{v}}_t} + \varepsilon}
+\end{aligned}
+$$
+
+Los valores por defecto son $\eta = 10^{-3}$, $\beta_1 = 0.9$, $\beta_2 = 0.999$ y $\varepsilon = 10^{-8}$.
+
+El paso de **corrección del sesgo** merece una explicación. Como las medias se inicializan con $\mathbf{m}_0 = \mathbf{v}_0 = \mathbf{0}$, en los primeros pasos están sesgadas hacia 0. Por ejemplo, en $t = 1$ se tiene $\mathbf{m}_1 = 0.1\,\mathbf{g}_1$, pero tras la corrección $\hat{\mathbf{m}}_1 = \mathbf{g}_1$. Una consecuencia curiosa es que en el primer paso $\boldsymbol{\theta}_1 \approx \boldsymbol{\theta}_0 - \eta\,\operatorname{sign}(\mathbf{g}_1)$: el tamaño del paso lo marca $\eta$ y no la escala del gradiente.
+
+Adam es el optimizador que se utiliza **por defecto** en la práctica. Su variante **AdamW** [@loshchilov2019] separa la regularización L2 de la actualización adaptativa.
+
+### Comparación de trayectorias
+
+La @fig-optimizadores compara las trayectorias de los distintos optimizadores durante quince pasos sobre la función $\mathcal{L}(\boldsymbol\theta) = \tfrac12(\theta_1^2 + 10\,\theta_2^2)$, partiendo del punto $(-4.5,\ 1.6)$. Esta función forma un valle alargado en el que se aprecia bien el zigzag del gradiente descendente simple. Los hiperparámetros se han elegido a mano para ilustrar el comportamiento de cada método, **no** para comparar su rendimiento.
+
+![Trayectorias de distintos optimizadores sobre un valle alargado.](img/08-redes-neuronales-feed-forward/optimizadores){#fig-optimizadores width=85%}
+
+### Programar la tasa de aprendizaje
+
+Además de adaptar la tasa de aprendizaje a cada parámetro, se puede **reducir** $\eta$ a lo largo del entrenamiento. La idea es dar pasos largos al principio para avanzar rápido y pasos cortos al final para afinar en el mínimo. Los programas más habituales son los siguientes.
+
+| Programa | Fórmula | Idea |
+|---|---|---|
+| Por escalones | $\eta_t = \eta_0\, \gamma^{\lfloor t/s \rfloor}$ | Multiplicar por $\gamma$ (p. ej. 0.1) cada $s$ épocas |
+| Exponencial | $\eta_t = \eta_0\, e^{-k t}$ | Decaimiento suave |
+| Coseno | $\eta_t = \eta_{\min} + \tfrac12(\eta_0-\eta_{\min})\big(1+\cos\tfrac{\pi t}{T}\big)$ | Baja despacio, luego rápido, luego despacio |
+| Por meseta | Dividir $\eta$ cuando la validación se estanca | Se adapta a la marcha del entrenamiento |
+
+: Programas de la tasa de aprendizaje. {#tbl-programas-eta}
+
+### El sobreajuste
+
+Una red que aprende demasiado bien los datos de entrenamiento no es necesariamente una buena red.
+
+:::{#def-sobreajuste}
+## Sobreajuste
+Un modelo está _sobreajustado_ cuando aprende el **ruido** de los datos de entrenamiento en lugar del patrón general: su error de entrenamiento es bajo y su error en datos nuevos, alto.
+:::
+
+La @fig-sobreajuste ilustra el fenómeno. Las redes neuronales tienen muchísimos parámetros y son, por tanto, muy propensas al sobreajuste, y más aún cuando se trabaja con series financieras, que suelen ser cortas y ruidosas.
+
+![Modelo con buen ajuste frente a modelo sobreajustado.](img/08-redes-neuronales-feed-forward/sobreajuste){#fig-sobreajuste width=80%}
+
+### Técnicas para evitar el sobreajuste
+
+Existen muchas técnicas para combatir el sobreajuste. La siguiente tabla recoge las más habituales.
+
+| Técnica | En qué consiste |
+|---|---|
+| **Más datos** o aumento de datos | Más ejemplos distintos; en imágenes, giros y recortes |
+| **Reducir la capacidad** | Menos capas o neuronas |
+| **Regularización L2** (*weight decay*) | $\mathcal{L} + \tfrac{\lambda}{2}\sum w^2$, que da $w \leftarrow (1-\eta\lambda)\,w - \eta\,\tfrac{\partial\mathcal{L}}{\partial w}$: encoge los pesos |
+| **Regularización L1** | $\mathcal{L} + \lambda\sum \lvert w\rvert$: lleva muchos pesos a cero |
+| **Dropout** | Apagar neuronas al azar al entrenar |
+| **Parada temprana** | Parar cuando empeora la validación |
+| **Normalización por lotes** | Normaliza las activaciones; regulariza un poco |
+| **Conjuntos de modelos** | Promediar varias redes (distintas semillas) |
+
+: Técnicas para evitar el sobreajuste. {#tbl-sobreajuste}
+
+Todas estas técnicas tienen hiperparámetros que se ajustan con un conjunto de **validación**, nunca con el de test.
+
+### Dropout
+
+De todas las técnicas anteriores, el *dropout* [@srivastava2014] es la más específica de las redes neuronales. En cada paso de entrenamiento, cada neurona se **apaga** con probabilidad $p$ (típicamente entre 0.2 y 0.5), como se ilustra en la @fig-dropout. Las neuronas que quedan activas se escalan por $1/(1-p)$ (*inverted dropout*) para que la magnitud de la señal no cambie, y en la predicción se usan **todas** las neuronas.
+
+![Dropout: en cada paso de entrenamiento se apagan neuronas al azar.](img/08-redes-neuronales-feed-forward/dropout){#fig-dropout width=50%}
+
+El efecto es que ninguna neurona puede depender de otra concreta, lo que obliga a la red a aprender representaciones más robustas. Puede interpretarse como un promedio de muchas subredes distintas. El capítulo 7 de @goodfellow2016 trata en detalle esta y otras técnicas de regularización.
+
+## Diferenciación automática
+
+### ¿Cómo calcula el ordenador las derivadas?
+
+Hasta ahora hemos calculado las derivadas a mano, aplicando la regla de la cadena. Las bibliotecas de aprendizaje profundo, sin embargo, permiten definir redes arbitrarias y obtienen sus gradientes automáticamente. ¿Cómo lo hacen? Hay tres formas de que un ordenador calcule derivadas.
+
+| Método | Idea | Problema |
+|---|---|---|
+| **Numérica** | $\dfrac{f(x+h) - f(x)}{h}$ | Errores de redondeo y truncamiento; una evaluación por variable |
+| **Simbólica** | Manipular la fórmula (como Mathematica) | Las expresiones crecen sin control |
+| **Automática** | Aplicar la regla de la cadena a cada **operación elemental** del programa | Ninguno: es exacta y barata |
+
+: Formas de calcular derivadas con un ordenador. {#tbl-derivadas}
+
+La diferenciación automática (AD, del inglés *automatic differentiation*) es la técnica en la que se basa el entrenamiento de las redes neuronales. Tiene dos modos: **hacia delante** (*forward*) e **inverso** (*reverse*).
+
+### El grafo computacional
+
+La diferenciación automática parte de una observación sencilla: todo programa que calcula una función es una composición de operaciones elementales, cuyas derivadas son conocidas. Consideremos, por ejemplo, la función
+
+$$
+f(x_1, x_2) = \ln x_1 + x_1 x_2 - \sin x_2.
+$$
+
+Su evaluación puede descomponerse en una secuencia de variables intermedias, cada una obtenida con una sola operación, que forman el grafo computacional de la @fig-grafo-computacional.
+
+| Variable | Operación |
+|---|---|
+| $v_1,\ v_2$ | $x_1,\ x_2$ |
+| $v_3,\ v_4$ | $\ln v_1,\ v_1 v_2$ |
+| $v_5$ | $\sin v_2$ |
+| $v_6,\ v_7$ | $v_3 + v_4,\ v_6 - v_5$ |
+
+: Descomposición de $f$ en operaciones elementales. {#tbl-grafo}
+
+![Grafo computacional de $f(x_1, x_2) = \ln x_1 + x_1 x_2 - \sin x_2$.](img/08-redes-neuronales-feed-forward/grafo-computacional){#fig-grafo-computacional width=60%}
+
+### Modo hacia delante
+
+En el modo hacia delante, junto a cada valor $v_i$ se calcula su **tangente** $\dot{v}_i = \partial v_i / \partial x_1$, aplicando la regla de la cadena **en el mismo orden** que la evaluación. Para derivar respecto a $x_1$ se parte de la semilla $\dot{x}_1 = 1$, $\dot{x}_2 = 0$.
+
+:::{#exm-ad-forward}
+La siguiente tabla calcula $f$ y $\partial f/\partial x_1$ en el punto $(x_1, x_2) = (2, 5)$ con el modo hacia delante.
+
+| Valor | | Tangente | |
+|---|---:|---|---:|
+| $v_1 = x_1$ | 2 | $\dot{v}_1 = 1$ | 1 |
+| $v_2 = x_2$ | 5 | $\dot{v}_2 = 0$ | 0 |
+| $v_3 = \ln v_1$ | 0.693 | $\dot{v}_3 = \dot{v}_1 / v_1$ | 0.5 |
+| $v_4 = v_1 v_2$ | 10 | $\dot{v}_4 = \dot{v}_1 v_2 + v_1 \dot{v}_2$ | 5 |
+| $v_5 = \sin v_2$ | −0.959 | $\dot{v}_5 = \cos(v_2)\, \dot{v}_2$ | 0 |
+| $v_6 = v_3 + v_4$ | 10.693 | $\dot{v}_6 = \dot{v}_3 + \dot{v}_4$ | 5.5 |
+| $v_7 = v_6 - v_5$ | 11.652 | $\dot{v}_7 = \dot{v}_6 - \dot{v}_5$ | **5.5** |
+
+Podemos comprobar el resultado derivando directamente: $\partial f / \partial x_1 = 1/x_1 + x_2 = 0.5 + 5 = 5.5$.
+:::
+
+#### Números duales
+
+Una forma elegante de implementar el modo hacia delante es mediante los números duales. Un número dual es una expresión de la forma $a + b\,\varepsilon$ con $\varepsilon^2 = 0$, y tiene la propiedad de que $f(a + b\,\varepsilon) = f(a) + f'(a)\,b\,\varepsilon$; es decir, **lleva la derivada consigo**. Las operaciones con números duales son:
+
+- Suma: $(a + b\,\varepsilon) + (c + d\,\varepsilon) = (a + c) + (b + d)\,\varepsilon$.
+- Producto: $(a + b\,\varepsilon)(c + d\,\varepsilon) = ac + (ad + bc)\,\varepsilon$, que no es otra cosa que la regla del producto.
+- Funciones: por ejemplo, $\ln(a + b\,\varepsilon) = \ln a + \dfrac{b}{a}\,\varepsilon$ y $\sin(a + b\,\varepsilon) = \sin a + b\cos a\,\varepsilon$.
+
+Si evaluamos $f$ en $x_1 = 2 + 1\,\varepsilon$ (la semilla) y $x_2 = 5 + 0\,\varepsilon$, obtenemos
+
+$$
+f = \ln(2 + \varepsilon) + (2 + \varepsilon)(5) - \sin 5
+= \underbrace{11.652}_{f(2,5)} + \underbrace{5.5}_{\partial f/\partial x_1}\,\varepsilon.
+$$
+
+Basta, por tanto, con redefinir las operaciones elementales para que trabajen con números duales: la parte dual de cada valor es su tangente $\dot{v}_i$.
+
+### Modo inverso
+
+El modo inverso procede de otra manera. Primero se evalúa toda la función hacia delante, guardando los valores intermedios; después se calculan los **adjuntos** $\bar{v}_i = \partial f / \partial v_i$ **hacia atrás**, empezando por $\bar{v}_7 = 1$.
+
+:::{#exm-ad-reverse}
+Para la misma función y el mismo punto, los adjuntos son:
+
+| Adjunto | Valor |
+|---|---:|
+| $\bar{v}_7 = 1$ | 1 |
+| $\bar{v}_6 = \bar{v}_7$, $\quad \bar{v}_5 = -\bar{v}_7$ | 1, $\;-1$ |
+| $\bar{v}_4 = \bar{v}_6$, $\quad \bar{v}_3 = \bar{v}_6$ | 1, $\;1$ |
+| $\bar{v}_2 = \bar{v}_4\, v_1 + \bar{v}_5 \cos v_2 = 2 - 0.284$ | **1.716** |
+| $\bar{v}_1 = \bar{v}_4\, v_2 + \bar{v}_3 / v_1 = 5 + 0.5$ | **5.5** |
+:::
+
+A diferencia del modo hacia delante, un solo recorrido hacia atrás proporciona **las dos** derivadas parciales a la vez. Si se compara con la retropropagación, se reconoce el mismo esquema: los adjuntos son los términos de error $\delta$.
+
+### Modo hacia delante frente a modo inverso
+
+Para una función $f: \mathbb{R}^n \to \mathbb{R}^m$, las diferencias entre los dos modos se resumen en la siguiente tabla.
+
+| | Modo *forward* | Modo *reverse* |
+|---|---|---|
+| Sentido | El de la evaluación | El inverso |
+| Un recorrido calcula | Una **columna** del jacobiano: todas las salidas respecto a una entrada | Una **fila** del jacobiano: una salida respecto a todas las entradas |
+| Recorridos para el jacobiano | $n$ | $m$ |
+| Memoria | Poca | Guarda los valores intermedios |
+| Conviene cuando | $n \ll m$ | $n \gg m$ |
+
+: Comparación de los modos de la diferenciación automática. {#tbl-ad-modos}
+
+Una red neuronal tiene **millones de parámetros** y **un solo coste**, así que el modo inverso es mucho más barato. Con un millón de pesos, el modo hacia delante necesitaría un millón de recorridos para obtener el gradiente, mientras que el modo inverso necesita **uno**, a cambio de guardar los valores intermedios. Por eso **la retropropagación no es otra cosa que la diferenciación automática en modo inverso aplicada al coste**. El modo hacia delante sigue siendo útil cuando hay pocas entradas, por ejemplo para calcular la sensibilidad de un precio respecto a unos pocos parámetros. Para profundizar en el tema pueden consultarse @baydin2018 y @griewank2008.
+
+## Resumen
+
+A lo largo de este capítulo hemos construido los fundamentos de las redes neuronales:
+
+- Una **neurona** calcula una suma ponderada de sus entradas y le aplica una **función de activación** no lineal.
+- Apilando neuronas en **capas** se obtiene una red capaz de aproximar cualquier función.
+- La **capa de salida** y la **función de coste** dependen del problema (regresión o clasificación).
+- La red se entrena con **gradiente descendente**, y la **retropropagación**, que es la diferenciación automática en modo inverso, calcula el gradiente de forma eficiente.
+- Los **minilotes**, el optimizador **Adam** y la **parada temprana** son la configuración habitual; el **dropout** y la regularización **L2** combaten el sobreajuste.
+
+Todas estas redes tratan cada ejemplo de forma independiente. ¿Qué ocurre cuando los datos forman una **secuencia** y el orden importa? Esa es la pregunta que responde el @sec-redes-recurrentes.
+

@@ -1,0 +1,76 @@
+lang: es
+
+project:
+  type: book
+  output-dir: "docs"
+  preview:
+    port: 1313
+
+execute: 
+  echo: true
+  eval: false
+  freeze: auto
+
+website:
+  favicon: img/logos/favicon.ico
+  reader-mode: true
+  comments: 
+    hypothesis:
+      theme: clean
+      openSidebar: true
+
+book:
+  title: "Manual de Aprendizaje Automático"
+  subtitle: "Redes neuronales y series temporales"
+  author: "Alfredo Sánchez Alberca"
+  date: "12/2/2026"
+  output-file: "manual-aprendizaje-automatico"
+  image: img/logos/sticker.png
+  cover-image: img/logos/sticker.png
+  sharing: [linkedin]
+  downloads: [pdf, epub]
+  favicon: "img/logos/favicon.ico"
+  sidebar:
+    logo: img/logos/aprendeconalf.png
+    tools:
+      - icon: house-fill
+        href: https://aprendeconalf.es
+  open-graph: true
+  repo-url: https://github.com/asalber/aprendizaje-automatico-manual
+  repo-actions: [edit, issue]
+  chapters:
+    - index.qmd
+    - 01-introduccion.qmd
+    - 08-redes-neuronales-feed-forward.qmd
+    - 09-redes-neuronales-recurrentes.qmd
+    - references.qmd
+
+bibliography: references.bib
+
+format:
+  html:
+    highlight-style: a11y
+    theme:
+      dark: [darkly, custom-dark.scss]
+      light: [flatly, custom.scss]
+    html-math-method: mathjax
+    default-image-extension: svg
+    fig-align: center
+  pdf:
+    documentclass: scrreport
+    papersize: a4
+    default-image-extension: pdf
+    template-partials:
+      - before-body.tex
+    titlegraphic: img/logos/sticker.png
+    institution: CEU San Pablo
+    email: asalber@ceu.es
+    web: https://aprendeconalf.es
+    logo: img/logos/aprendeconalf.png
+    include-in-header:
+      - preamble.tex
+    keep-tex: false
+  epub:
+    cover-image: img/logos/sticker.png
+    html-math-method: mathml
+    toc: true
